@@ -103,8 +103,7 @@ these checks ran. Do not run live tests against unrelated deployments.
 ## Public contribution and automation
 
 - Follow CONTRIBUTING.md and the PR template; use Conventional Commits titles.
-- Check outgoing files/history/attachments locally for secrets and private data.
-  Do not publish discovered values or change Git history without authorization.
+- Follow the [sensitive-data checklist](#sensitive-data-before-publication).
 - Native CLI/setup supports Linux/macOS; Windows uses WSL2. Core workers are Linux.
 - CI pins Ubuntu 24.04, read-only contents permissions and job timeouts. It runs
   offline/package checks before a separate sequential Docker integration job.
@@ -116,6 +115,30 @@ these checks ran. Do not run live tests against unrelated deployments.
 - Stable GitHub Releases trigger GHCR publication after native AMD64/ARM64 checks.
   Image-only Compose and container credential setup are documented in
   [container releases](docs/releases.md); PR CI uses local images and never pushes.
+
+### Sensitive data before publication
+
+Use a public handle and GitHub noreply email for both Author and Committer. Before
+an authorized push, PR creation or update, or upload, inspect the complete outgoing
+change set and commit history, artifact names and contents, PR text and attachments.
+Scan changed material again before publication. Review these categories locally:
+
+- Credentials, including passwords, tokens, private keys, signed URLs and cookies.
+- Personal information, including real names, email, phone, postal addresses and IDs.
+- Private paths and infrastructure, including local usernames, internal endpoints,
+  registry URLs and account identifiers.
+- Private work data, including conversations, task data, logs, local configuration,
+  databases, caches and runtime directories.
+- Hidden or embedded data, including image metadata, screenshots, archives,
+  generated files, source maps and encoded values.
+
+If sensitive data is found or outgoing material cannot be inspected, stop related
+pushes, PR actions and uploads. Report only the category and safe relative location
+or commit ID, with sensitive path components redacted. Wait for explicit instructions
+before redacting, excluding, deleting, rotating credentials or rewriting history.
+Recheck authorized corrections before resuming. Use synthetic values in tests and
+documentation. See [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests-and-sensitive-data)
+for the local hook and scanner commands.
 
 ## Feature inventory
 
@@ -131,6 +154,7 @@ these checks ran. Do not run live tests against unrelated deployments.
 | Optional model integration | Compatible Chat Completions tools, budgets and trace; requires LLM_API_KEY | integrations/model_agent/, server/main.py | tests/unit/test_model_agent.py; real model check pending |
 | HTTP contracts | Generated public/internal OpenAPI snapshots; no API changes during reorganization | contracts/, server/routes/, specs/, scripts/export_specs.py | Snapshot checks and pre/post schema comparison |
 | Architecture | Explicit control/runtime/worker/contracts/integrations boundaries; single distribution, image-specific source copying | src/loop_sandbox/, docker/, scripts/check_architecture.py | Static import checks, wheel/image builds, live tests |
+| Publication safeguards | Outgoing history and tag checks, private archive paths, Docker context and release layer scanning | scripts/check_sensitive.py, scripts/check_docker_context.py, scripts/check_image.py, scripts/verify_package.py, .githooks/, .github/workflows/ | tests/unit/test_publication_checks.py and CI |
 | Developer workflow | Locked dependencies, focused unit tests, live integration scripts, CI | Makefile, pyproject.toml, uv.lock, tests/, .github/workflows/check.yml | See docs/validation.md |
 | Identity/language | Loop Sandbox / loop-sandbox / loop_sandbox; English content | Package, Docker config, README.md, docs/ | Rename and English documentation retained |
 | Coding agent maintenance | AGENTS.md is the single guide and feature record; update it in every change set | AGENTS.md, docs/architecture/repository.md | Documentation checks |
@@ -139,6 +163,24 @@ The inventory describes implementation, not a release guarantee. Azure deploymen
 and real model calls have not been validated. See docs/validation.md for evidence.
 
 ## Change log
+
+### 2026-12-04: Publication safeguards (implemented)
+
+- Add a versioned pre-push hook and CI checks for Git history and common private
+  data, package archive paths, Docker build context and native release image layers.
+- Stop on synthetic leaks in outgoing history or an earlier image layer, even after
+  a later deletion. Report categories without values and document manual review.
+- Contributors enable the hook and configure a public commit identity. The PR
+  template includes the range scan command. PR and merge-queue scans share the
+  Sensitive data check name, while push scans publish a separate check.
+- Verification: the isolated change set passed 27 unit tests and static checks.
+  Both distributions passed package verification after explicitly excluding Git
+  metadata from source builds in linked worktrees. Real Gitleaks smoke checks
+  passed. GitHub CI passed the Docker-context, image-layer and service integration
+  checks on real images after the public fingerprint exception below.
+- The first CI image scan flagged the Python base image's public release-signing
+  fingerprint. Exempt that exact value in image configuration only. A regression
+  test keeps other values in scope.
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 

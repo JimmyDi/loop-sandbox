@@ -11,7 +11,14 @@ import zipfile
 from email.parser import Parser
 from pathlib import Path
 
+from sensitive_rules import risky_path
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify_paths(names: list[str]) -> None:
+    if any(risky_path(name) for name in names):
+        raise SystemExit("Package blocked: high-risk archive member")
 
 
 def verify():
@@ -21,6 +28,7 @@ def verify():
     license_text = (ROOT / "LICENSE").read_text()
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
+        verify_paths(names)
         assert any(n.endswith("/licenses/LICENSE") for n in names), "Wheel license missing"
         license_path = next(n for n in names if n.endswith("/licenses/LICENSE"))
         assert archive.read(license_path).decode() == license_text
@@ -41,17 +49,10 @@ def verify():
         )
         assert not any("__pycache__" in n or n.endswith(".pyc") for n in names)
     with tarfile.open(source) as archive:
-        members = archive.getnames()
+        verify_paths(archive.getnames())
         assert (
             archive.extractfile(f"loop_sandbox-{version}/LICENSE").read().decode() == license_text
         )
-        assert not any(
-            any(
-                part in {".env", ".loop-sandbox", ".git", ".venv", "artifacts", "dist"}
-                for part in Path(n).parts
-            )
-            for n in members
-        ), "Private/runtime files in source archive"
     with tempfile.TemporaryDirectory(prefix="loop-sandbox-package-") as directory:
         target = Path(directory) / "installed"
         subprocess.run(

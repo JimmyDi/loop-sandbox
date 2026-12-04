@@ -13,6 +13,9 @@ from sensitive_rules import decoded, new_categories, risky_path
 
 APP_ROOTS = {"app", "workspace", "credentials"}
 MAX_SCAN_SIZE = 32 * 1024 * 1024
+# Public fingerprint from docker-library/python's CPython 3.12 Dockerfile.
+PYTHON_RELEASE_FINGERPRINT = "7169605F62C751356D054A26A821E680E5FA6305"
+PYTHON_SIGNING_ENV = f"GPG_KEY={PYTHON_RELEASE_FINGERPRINT}"
 
 
 def member_file(archive: tarfile.TarFile, name: str):
@@ -24,7 +27,8 @@ def member_file(archive: tarfile.TarFile, name: str):
 
 def config_strings(value):
     if isinstance(value, str):
-        yield value
+        if value not in (PYTHON_SIGNING_ENV, f"ENV {PYTHON_SIGNING_ENV}"):
+            yield value
     elif isinstance(value, dict):
         for name, child in value.items():
             yield name

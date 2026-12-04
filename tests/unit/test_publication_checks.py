@@ -117,3 +117,19 @@ def test_docker_context_flags_nested_runtime_files(publication, tmp_path, capsys
     (nested / ".env.staging").touch()
     assert context.main(tmp_path) == 1
     assert capsys.readouterr().err == "Docker context blocked: high-risk path\n"
+
+
+def test_image_config_exempts_only_the_public_python_verification_fingerprint(publication):
+    image = importlib.import_module("check_image")
+    known_fingerprint = image.PYTHON_SIGNING_ENV
+    another_value = "GPG_KEY=" + "A1" * 20
+    configuration = {
+        "Env": [known_fingerprint, another_value],
+        "history": [{"created_by": f"ENV {known_fingerprint}"}],
+    }
+    assert list(image.config_strings(configuration)) == [
+        "Env",
+        another_value,
+        "history",
+        "created_by",
+    ]

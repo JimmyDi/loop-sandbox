@@ -173,11 +173,14 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 - Contributors enable the hook and configure a public commit identity. GitHub Secret
   scanning and Push Protection were confirmed enabled. The Sensitive data check is
   not yet required by main branch settings.
-- Verification: the isolated change set passed 26 unit tests and static checks.
+- Verification: the isolated change set passed 27 unit tests and static checks.
   Both distributions passed package verification after explicitly excluding Git
   metadata from source builds in linked worktrees. Real Gitleaks smoke checks
   passed. The local Docker daemon did not respond, so the real image build is
   covered by the integration workflow.
+- The first CI image scan flagged the Python base image's public release-signing
+  fingerprint. Exempt that exact value in image configuration only. A regression
+  test keeps other values in scope.
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 

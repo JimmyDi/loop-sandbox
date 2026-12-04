@@ -12,4 +12,4 @@
 
 ## Publication check
 
-<!-- Confirm outgoing content/history/attachments contain no private data. -->
+<!-- Confirm the local scan and manual review cover outgoing files, commits, PR text and attachments. Report categories and safe locations only. -->

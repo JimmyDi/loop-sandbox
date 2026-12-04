@@ -71,6 +71,11 @@ docker buildx imagetools inspect and use image@sha256 references in .env.
 
 ## Maintainer publication
 
+Release CI checks the effective Docker build context for risky paths, then scans
+image configuration and application-owned files across saved layers before the
+first GHCR push. The layer check covers app, workspace and credential paths.
+Review any additional artifact, screenshot or archive locally before upload.
+
 1. Merge the publication workflow PR after verify and integration pass.
 2. Set the package version, finalize the changelog, and update both default image
    versions and examples in this document in a release preparation PR.

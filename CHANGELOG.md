@@ -4,7 +4,10 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ## [Unreleased]
 
-No changes yet.
+### Added
+
+- Local and CI publication checks for outgoing credentials, personal email, local
+  paths and risky files, with archive and release image safeguards.
 
 ## [0.1.0] - Initial release
 

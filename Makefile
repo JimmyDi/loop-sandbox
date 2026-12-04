@@ -1,4 +1,4 @@
-.PHONY: setup install check specs package build up smoke mcp rotation integration lifecycle agent down
+.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down
 
 COMPOSE = docker compose --env-file .env -f deploy/compose.yaml
 setup:
@@ -12,6 +12,11 @@ check:
 	uv run python scripts/check_architecture.py
 	uv run python scripts/export_specs.py --check
 	uv run python scripts/check_content.py
+	uv run python scripts/check_sensitive.py --tracked-paths
+check-sensitive:
+	python3 scripts/check_sensitive.py --range "$(BASE_SHA)" "$(HEAD_SHA)"
+check-docker-context:
+	docker build --no-cache -f - . < docker/context-check.Dockerfile
 specs:
 	uv run python scripts/export_specs.py
 package:

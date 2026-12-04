@@ -12,4 +12,6 @@
 
 ## Publication check
 
-<!-- Confirm the local scan and manual review cover outgoing files, commits, PR text and attachments. Report categories and safe locations only. -->
+<!-- Run the command below with the full target and outgoing commit IDs before pushing. -->
+
+- [ ] Ran `make check-sensitive BASE_SHA=BASE_SHA HEAD_SHA=HEAD_SHA` and reviewed outgoing files, commits, PR text and attachments. Report categories and safe locations only.

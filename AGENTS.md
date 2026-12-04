@@ -164,20 +164,20 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 ## Change log
 
-### 2026-12-04: Publication safeguards (implemented; Docker validation pending)
+### 2026-12-04: Publication safeguards (implemented)
 
 - Add a versioned pre-push hook and CI checks for Git history and common private
   data, package archive paths, Docker build context and native release image layers.
 - Stop on synthetic leaks in outgoing history or an earlier image layer, even after
   a later deletion. Report categories without values and document manual review.
-- Contributors enable the hook and configure a public commit identity. GitHub Secret
-  scanning and Push Protection were confirmed enabled. The Sensitive data check is
-  not yet required by main branch settings.
+- Contributors enable the hook and configure a public commit identity. The PR
+  template includes the range scan command. PR and merge-queue scans share the
+  Sensitive data check name, while push scans publish a separate check.
 - Verification: the isolated change set passed 27 unit tests and static checks.
   Both distributions passed package verification after explicitly excluding Git
   metadata from source builds in linked worktrees. Real Gitleaks smoke checks
-  passed. The local Docker daemon did not respond, so the real image build is
-  covered by the integration workflow.
+  passed. GitHub CI passed the Docker-context, image-layer and service integration
+  checks on real images after the public fingerprint exception below.
 - The first CI image scan flagged the Python base image's public release-signing
   fingerprint. Exempt that exact value in image configuration only. A regression
   test keeps other values in scope.

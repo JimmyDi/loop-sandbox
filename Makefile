@@ -1,4 +1,4 @@
-.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down
+.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down desktop echo
 
 COMPOSE = docker compose --env-file .env -f deploy/compose.yaml
 setup:
@@ -25,10 +25,15 @@ package:
 build:
 	docker build -f docker/worker.Dockerfile -t loop-sandbox-worker:local .
 	$(COMPOSE) build
+desktop:
+	docker build -f docker/worker.Dockerfile -t loop-sandbox-worker:local .
+	docker build -f docker/desktop.Dockerfile -t loop-sandbox-desktop:local .
 up:
 	$(COMPOSE) up -d --wait
 smoke:
 	python3 tests/integration/smoke.py
+echo:
+	uv run python tests/integration/echo.py
 mcp:
 	uv run python tests/integration/mcp_sessions.py
 rotation:

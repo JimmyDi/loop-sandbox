@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from playwright.async_api import Error as BrowserError
 
+from loop_sandbox.contracts.echo import DesktopAction
 from loop_sandbox.contracts.models import (
     BrowserAction,
     Command,
@@ -17,7 +18,7 @@ from loop_sandbox.contracts.models import (
     FileWrite,
     ProcessCommand,
 )
-from loop_sandbox.worker import files, processes
+from loop_sandbox.worker import desktop, echo_operations, files, processes
 from loop_sandbox.worker.browser import close_browser, run_browser
 from loop_sandbox.worker.commands import run_command
 
@@ -97,3 +98,60 @@ def get_process(pid: str, cursor: int = 0):
 @app.delete("/processes/{pid}")
 async def cancel_process(pid: str):
     return await processes.cancel(pid)
+
+
+@app.get("/echo/processes/active")
+def active_processes():
+    return {"active": sum(not job["task"].done() for job in processes.jobs.values())}
+
+
+@app.post("/echo/desktop")
+async def desktop_action(body: DesktopAction):
+    if os.getenv("ECHO_DESKTOP") != "1":
+        raise HTTPException(409, "Desktop is not enabled")
+    return await desktop.run(body)
+
+
+@app.get("/echo/desktop/preview")
+async def preview_desktop():
+    if os.getenv("ECHO_DESKTOP") != "1":
+        raise HTTPException(409, "Desktop is not enabled")
+    from fastapi import Response
+
+    return Response(await desktop.preview(), media_type="image/png")
+
+
+@app.post("/echo/desktop/invalidate")
+async def invalidate_desktop():
+    await desktop.invalidate()
+    return {"invalidated": True}
+
+
+@app.post("/echo/operations")
+async def echo_operation(body: dict):
+    if os.getenv("ECHO_WORKER") != "1":
+        raise HTTPException(409, "Persistent worker required")
+    return await echo_operations.execute(ROOT, app.state, body)
+
+
+@app.get("/echo/operations/{request_id}")
+def echo_operation_result(request_id: str):
+    if os.getenv("ECHO_WORKER") != "1":
+        raise HTTPException(409, "Persistent worker required")
+    return echo_operations.get(request_id)
+
+
+@app.get("/echo/download")
+def echo_download(path: str):
+    if os.getenv("ECHO_WORKER") != "1":
+        raise HTTPException(409, "Persistent worker required")
+    target = files.resolve_path(ROOT, path)
+    if not target.is_file():
+        raise HTTPException(404, "File not found")
+    with target.open("rb") as stream:
+        content = stream.read(20_000_001)
+    if len(content) > 20_000_000:
+        raise HTTPException(413, "Download exceeds 20 MB")
+    from fastapi import Response
+
+    return Response(content, media_type="application/octet-stream")

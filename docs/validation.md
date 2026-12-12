@@ -1,5 +1,24 @@
 # Local validation record
 
+## Echo extension verification (2026-11-21)
+
+- make check passed 37 unit tests, Ruff, 42-module architecture boundaries,
+  generated HTTP snapshots and content/link checks. make package passed wheel/sdist,
+  archive boundaries, metadata, CLI and installed application imports.
+- Both Compose configurations parse; desktop entrypoint shell syntax passes.
+- Worker build reached image export but failed with Docker storage I/O errors;
+  the host disk was full. API build was stopped after the same storage failure.
+- No new desktop image, live Echo integration, controller restart retention or
+  legacy Docker regression success is claimed. Historical checks remain historical.
+  Run make echo, smoke and mcp after restoring disk space and rebuilding images;
+  use an isolated controller and data volume.
+- Tests cover shared bindings, duplicate suppression, query-only uncertain
+  outcomes, retained lifecycle state, input fences, takeover and read-only watch.
+- No Loop files, credentials, real model services or unrelated Docker resources
+  were changed or deleted. Desktop availability remains unverified in Docker.
+
+## Historical verification
+
 Validation date: 2026-11-19. Environment: macOS arm64, Docker Desktop Linux arm64, Python 3.12.13.
 
 | Check | Result |

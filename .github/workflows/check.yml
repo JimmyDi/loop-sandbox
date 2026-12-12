@@ -72,13 +72,15 @@ jobs:
       - run: docker compose --env-file .env -f deploy/compose.yaml config -q
       - run: make check-docker-context
       - run: make build
+      - run: make desktop
       - name: Scan native image layers
         env:
           SANDBOX_GITLEAKS_DOCKER: '1'
-        run: python3 scripts/check_image.py loop-sandbox-api:local loop-sandbox-worker:local
+        run: python3 scripts/check_image.py loop-sandbox-api:local loop-sandbox-worker:local loop-sandbox-desktop:local
       - run: docker compose --env-file .env -f deploy/compose.images.yaml config -q
       - run: docker compose --env-file .env -f deploy/compose.images.yaml up -d --wait
       - run: make integration
+      - run: make echo
       - if: failure()
         run: docker compose --env-file .env -f deploy/compose.images.yaml logs --tail=100
       - if: always()

@@ -4,7 +4,7 @@ ARG APT_MIRROR=https://deb.debian.org
 RUN sed -i "s|http://deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources \
     && apt-get update && apt-get install -y --no-install-recommends chromium fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home --uid 1000 worker
+    && useradd --create-home --uid 1000 worker && mkdir -p /workspace && chown worker:worker /workspace
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv==0.7.6 && uv export --frozen --no-dev --no-emit-project --extra worker -o /tmp/requirements.txt && pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt

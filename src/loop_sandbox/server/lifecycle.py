@@ -46,6 +46,8 @@ async def lifespan(app):
         except asyncio.CancelledError:
             pass
         for rec in list(records.values()):
+            if rec.get("persistent"):
+                continue
             try:
                 await asyncio.to_thread(cleanup, rec)
             except docker.errors.DockerException:
@@ -97,7 +99,7 @@ def list_sandboxes():
     return [
         {"sandbox_id": sid, "expires_at": rec["expires_at"]}
         for sid, rec in records.items()
-        if rec["expires_at"] > time.time()
+        if rec["expires_at"] > time.time() and not rec.get("persistent")
     ]
 
 
@@ -106,6 +108,8 @@ async def close_sandbox(sid: str):
         rec = records.get(sid)
         if not rec:
             raise HTTPException(404, "Sandbox not found")
+        if rec.get("persistent"):
+            raise HTTPException(409, "Use Echo lifecycle endpoints for persistent computers")
         await asyncio.to_thread(cleanup, rec)
         records.pop(sid, None)
         return {"closed": True}

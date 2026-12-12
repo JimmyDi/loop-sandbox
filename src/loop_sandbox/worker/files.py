@@ -23,8 +23,24 @@ def write_file(root: Path, body: FileWrite):
     if len(body.content.encode("utf-8")) > 1_000_000:
         raise HTTPException(413, "File exceeds 1 MB")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(body.content, encoding="utf-8")
+    if os.getenv("ECHO_WORKER") == "1":
+        replace_file(target, body.content.encode("utf-8"))
+    else:
+        target.write_text(body.content, encoding="utf-8")
     return {"path": body.path, "bytes": target.stat().st_size}
+
+
+def replace_file(target, data):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(dir=target.parent)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def read_file(root: Path, path: str):

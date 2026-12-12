@@ -30,21 +30,31 @@ async def forward(sid, method, route, **kwargs):
 
 
 async def commands(sid: str, body: Command):
+    legacy_only(sid)
     return (await forward(sid, "POST", "/commands", json=body.model_dump())).json()
 
 
 async def write(sid: str, body: FileWrite):
+    legacy_only(sid)
     return (await forward(sid, "POST", "/files", json=body.model_dump())).json()
 
 
 async def read(sid: str, path: str):
+    legacy_only(sid)
     return (await forward(sid, "GET", "/files", params={"path": path})).json()
 
 
 async def download(sid: str, path: str):
+    legacy_only(sid)
     response = await forward(sid, "GET", "/download", params={"path": path})
     return Response(response.content, media_type="application/octet-stream")
 
 
 async def browser(sid: str, body: BrowserAction):
+    legacy_only(sid)
     return (await forward(sid, "POST", "/browser", json=body.model_dump())).json()
+
+
+def legacy_only(sid):
+    if records.get(sid, {}).get("persistent"):
+        raise HTTPException(409, "Use attributed Echo operations for persistent computers")

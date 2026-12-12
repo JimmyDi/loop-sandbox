@@ -9,6 +9,26 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 - Local and CI publication checks for outgoing credentials, personal email, local
   paths and risky files, with archive and release image safeguards.
 
+- Opt-in Echo persistent shared computers, execution attribution, recoverable
+  requests, retained workspace/browser profiles, authenticated desktop takeover
+  and read-only desktop previews, preserving disposable HTTP/MCP defaults.
+
+### Changed
+
+- Extended `BrowserAction` with multi-tab management, reload, mouse actions,
+  JPEG screenshots, and page script evaluation for Loop browser integration.
+
+### Fixed
+
+- Require a human desktop lease for Echo's RFB tunnel. The read-only watch page
+  refreshes authenticated PNG previews.
+- Clean up new Echo volumes after failed allocation and honor explicit file
+  deletion when a failed allocation has no container record.
+
+- Fixed Echo persistent Chromium context reuse across consecutive operations,
+  cleaned stale profile lock files before relaunch, and preserved sanitized
+  worker exception details instead of masking them as unknown outcomes.
+
 ## [0.1.0] - Initial release
 
 Prepared for publication. Image availability requires the release workflow to pass

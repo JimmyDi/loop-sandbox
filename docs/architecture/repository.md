@@ -166,3 +166,20 @@ The integrations/mcp adapter calls server/session_tools.py. The server/workspace
 service owns persistent bindings, lazy allocation, generations and execution
 leases. The worker/processes.py module manages background Bash jobs.
 See [MCP contracts](../mcp.md).
+
+## Echo extension ownership
+
+Echo is an additive protocol, not a replacement for disposable sessions.
+contracts/echo.py owns explicit identity and action validation. server/echo_store.py
+owns durable computer/request/binding records in a separate SQLite file;
+server/echo_lifecycle.py owns retention and power operations. server/echo_operations.py
+owns attributed dispatch and desktop leases. server/desktop_stream.py and
+server/desktop_sessions.py own authenticated browser access. worker/echo_operations.py
+journals dispatch before side effects; worker/desktop.py owns X11 actions.
+integrations/mcp/echo.py exposes a separate host-bound MCP endpoint with native
+image results. See [Echo contracts](../echo.md).
+
+Legacy startup sweeps exclude persistent labels. Reconciliation adopts durable
+Echo records without deleting their computers. Worker stop/rebuild loses process
+memory; controller restart alone preserves the worker. Shell is trusted code,
+including access to its own operation journal, and is not isolated from its desktop.

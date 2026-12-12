@@ -12,6 +12,8 @@ services:
       WORKER_IMAGE: ${WORKER_IMAGE:-ghcr.io/jimmydi/loop-sandbox-worker:0.1.0}
       CONTROLLER_CONTAINER: loop-sandbox-api
       SESSION_DATABASE: /data/sessions.sqlite3
+      ECHO_DATABASE: /data/echo.sqlite3
+      DESKTOP_IMAGE: ${DESKTOP_IMAGE:-loop-sandbox-desktop:local}
       ALLOW_EGRESS: ${ALLOW_EGRESS:-0}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4.1}

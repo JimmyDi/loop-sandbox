@@ -27,10 +27,33 @@ class Command(StrictModel):
 
 
 class BrowserAction(StrictModel):
-    action: Literal["open", "set_content", "snapshot", "click", "fill", "screenshot"]
+    action: Literal[
+        "open",
+        "set_content",
+        "snapshot",
+        "click",
+        "fill",
+        "screenshot",
+        "list_tabs",
+        "select_tab",
+        "close_tab",
+        "reload",
+        "evaluate",
+        "mouse_click",
+        "mouse_move",
+        "inspect",
+    ]
     url: str | None = Field(default=None, max_length=8192)
     selector: str | None = Field(default=None, max_length=4096)
     text: str | None = Field(default=None, max_length=1_000_000)
+    tab_id: str | None = Field(default=None, max_length=128)
+    new_tab: bool = False
+    script: str | None = Field(default=None, max_length=50_000_000)
+    x: float | None = None
+    y: float | None = None
+    image_format: Literal["png", "jpeg"] = "png"
+    quality: int | None = Field(default=None, ge=1, le=100)
+    timeout_ms: int | None = Field(default=None, ge=500, le=60_000)
 
 
 class FileEdit(StrictModel):

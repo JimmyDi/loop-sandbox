@@ -1,0 +1,143 @@
+# Echo persistent computers
+
+Echo is opt-in. Existing /sandboxes HTTP routes and /mcp/ keep disposable defaults.
+The optional model endpoint remains available for legacy sandboxes. Echo runs no
+model inside its computer: a trusted host supplies Agent and conversation identity.
+
+## Setup
+
+Build the existing worker and additional desktop image with make desktop, then
+build/start the API normally. DESKTOP_IMAGE selects the desktop image independently
+of WORKER_IMAGE. The image is currently built locally, not published by the release
+workflow. Use one API worker and retain the controller data volume.
+
+## Lifecycle
+
+| HTTP operation | Behavior |
+|---|---|
+| POST /echo/computers | Body: request_id, desktop (default true), idle_seconds (60–86400, default 900) |
+| GET /echo/computers | List computers owned by the authenticated principal |
+| GET /echo/computers/{sid} | State, generation, desktop and idle timeout |
+| POST /echo/computers/{sid}/stop | Stop without deleting files; active jobs/control reject unless force=true |
+| POST /echo/computers/{sid}/start | Start retained container; increment generation only after an actual start |
+| POST /echo/computers/{sid}/rebuild | Requires stopped/error; replace container and retain workspace/home volumes |
+| DELETE /echo/computers/{sid} | Remove computer, retaining files by default; delete_files=true removes volumes |
+
+Workspace and worker home use dedicated named volumes. Controller restart retains
+Echo containers and reconciles their actual state; it still sweeps legacy temporary
+containers. Idle reaping stops Echo computers instead of deleting them. Active
+commands and desktop leases prevent idle stop. There is no hard maximum age.
+Stop/start retains files and browser profile, not process memory or open-page state.
+A missing container is an error, never an implicit empty replacement.
+
+Create request IDs are durable per owner. Reusing one with changed configuration
+rejects. Failed allocation is not automatically repeated; inspect, destroy and
+create with a new request ID. Retained volumes of destroyed computers require
+explicit operator cleanup; they cannot yet be imported into a different computer.
+
+## Shared bindings and execution
+
+PUT /echo/computers/{sid}/bindings accepts conversation_id. Several conversations
+can bind the same computer; one conversation has one binding per owner. DELETE
+/echo/computers/{sid}/bindings/{conversation_id} removes access routing.
+The trusted Loop host must enforce Agent membership and user permissions before
+calling these APIs. Agent IDs are attribution, not separate authenticated users.
+
+POST /echo/computers/{sid}/operations accepts:
+
+~~~json
+{
+  "request_id": "request-1",
+  "generation": 1,
+  "actor": {
+    "conversation_id": "chat-1",
+    "agent_id": "researcher",
+    "execution_id": "execution-1"
+  },
+  "name": "exec",
+  "arguments": {"command": "printf hello", "timeout": 300}
+}
+~~~
+
+Names: exec, get_process, cancel_process, read_file, write_file, edit_file,
+list_files, upload_file, browser, desktop. File and process arguments match the
+legacy MCP contract. list_files accepts optional path and at most 1000 entries.
+Upload accepts path and base64, at most 20 MB decoded. Download uses authenticated
+GET /echo/computers/{sid}/download?conversation_id=chat-1&path=report.pdf, at most
+20 MB. File tools stay inside /workspace. Shell is trusted arbitrary worker code
+and can access the worker home, profile and operation journal.
+
+Dispatch is journaled on controller and worker before execution. Same request ID
+and payload returns its original outcome; different payload rejects. Query
+GET /echo/computers/{sid}/operations/{request_id} after transport failure. Status
+is succeeded, failed, running or unknown. Unknown never authorizes automatic
+redispatch, and guarantees are not exactly-once external side effects.
+
+A succeeded exec operation means the process was started, not that it finished.
+Poll get_process with its process_id and output cursor; cancel_process kills its
+process group. Commands run for at most 1800 seconds. Process IDs include a worker
+boot ID. Process output is not restored after worker stop/rebuild, and completed
+process records are evicted at capacity without recycling the computer.
+
+## Desktop ownership and takeover
+
+POST /echo/computers/{sid}/lease accepts holder, kind (agent/human), seconds
+(10–600). Renew using the same holder/kind before expiry. A different controller
+must wait for explicit DELETE /echo/computers/{sid}/lease/{lease_id} or expiry.
+Agent holder must equal execution_id. Pass returned lease_id with browser/desktop
+operations. Reboot and controller restart revoke all leases.
+
+Desktop actions: screenshot, click, type, keypress, scroll. The screen is 1280×800.
+Input requires the latest screenshot_id; each input consumes it. Handoff and
+browser actions invalidate it. Browser uses a persistent Chromium profile in the
+same visible desktop. Shell can also manipulate the GUI; the host must coordinate
+such commands with desktop ownership rather than treating the lease as a shell
+security boundary.
+
+For read-only watching, POST /echo/computers/{sid}/desktop-session without a
+lease_id, then open /echo/computers/{sid}/watch in the same browser. The page
+refreshes authenticated PNG previews once per second without claiming control or
+invalidating Agent screenshots. GET /echo/computers/{sid}/preview also accepts
+owner bearer authentication. For live read-only noVNC streaming, connect to
+/echo/computers/{sid}/desktop-stream with mode="watch" in the first JSON frame;
+the server bridges to a dedicated view-only x11vnc instance without claiming a
+lease. Interactive RFB control requires a human lease.
+
+For human takeover acquire a human lease, POST
+/echo/computers/{sid}/desktop-session?lease_id=... using the owner token, then open
+/echo/computers/{sid}/viewer in the same browser. The session sets a ten-minute
+HttpOnly SameSite cookie scoped to that computer. HTTPS sets Secure. Desktop
+WebSocket and assets remain authenticated; workers publish no host ports.
+Release before handing control back and take a new screenshot.
+
+The viewer uses noVNC. Programmatic WebSocket clients may instead send token and
+lease_id in the first JSON frame, followed by binary RFB frames. Never place bearer
+credentials in URLs. A full-access desktop includes clipboard and shared sign-ins.
+
+## Echo MCP
+
+/echo-mcp/ is separate from /mcp/. Supply Authorization and host-owned headers:
+Echo-Sandbox-Id, Echo-Conversation-Id, Echo-Agent-Id, Echo-Execution-Id, plus
+Echo-Lease-Id for desktop/browser operations. Establish a connection scoped to the
+execution; do not mutate one globally shared connection's identity.
+
+computer_operation accepts request_id, generation, name and arguments.
+operation_status queries a request. Screenshot output is native MCP image content
+plus metadata, without base64 duplicated in text. Lifecycle/binding/lease management
+is host-only HTTP, never a model tool. Loop's generic MCP configuration does not
+currently inject these per-execution headers automatically.
+
+## Limits and validation
+
+Single-owner personal deployment, not multi-tenant isolation. Four Echo computers
+maximum, separate from the legacy capacity. Default network remains offline;
+ALLOW_EGRESS=1 is unrestricted networking, without cloud-metadata/domain filtering.
+Do not expose authentication bypass remotely. Controller has Docker authority;
+worker-local execution can inspect its own transport token. Durable journals and
+volumes need backup and operator retention; storage quotas are not yet enforced.
+
+Unit tests cover deduplication, query-only recovery, binding rejection, generation,
+lifecycle retention and input ownership. Live Docker desktop checks are separate;
+see [validation](validation.md). Source: server/echo_lifecycle.py,
+server/echo_operations.py, worker/echo_operations.py and worker/desktop.py under
+src/loop_sandbox. See also [MCP](mcp.md) and [security](../SECURITY.md).

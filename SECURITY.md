@@ -41,3 +41,19 @@ new boundary violation.
 Keep .env, .loop-sandbox/, databases, traces and screenshots private. Use HTTPS and
 authenticated private access remotely. Public source does not mean the service is
 safe to expose to arbitrary users.
+
+## Echo retention and desktop access
+
+Echo computers use opt-in persistent volumes and survive controller restart.
+Legacy startup cleanup ignores their persistent labels. Destroy retains volumes
+unless delete_files=true; operators must manage retained data and backups.
+Desktop leases coordinate cooperative clients, not hostile shell code. Arbitrary
+commands can access the shared browser profile, worker-local journal and GUI.
+Per-Agent IDs are attribution; the trusted host must enforce membership and consent.
+All holders of the controller credential share one principal.
+
+Browser desktop access uses scoped HttpOnly SameSite tickets and validates a live
+human lease. HTTPS adds Secure. Programmatic WebSockets authenticate in their
+first frame. No worker ports are published. Default egress remains disabled;
+enabling it does not add internal-service, cloud metadata or exfiltration filtering.
+Persistent disk quotas and encrypted-at-rest storage are not implemented.

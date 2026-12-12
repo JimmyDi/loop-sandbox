@@ -47,7 +47,8 @@ Paths below are relative to src/loop_sandbox/ unless stated otherwise.
 
 A logical sandbox maps to one worker container, a dedicated network, an internal
 token, and expiration time. Clients call the controller, which forwards capability
-requests to the worker. State is in memory; startup clears managed sandboxes.
+requests to the worker. Legacy state is in memory; startup clears disposable sandboxes.
+Opt-in Echo computers use separate durable state and survive the startup sweep.
 Files are temporary and worker outbound access is disabled by default.
 
 ### Dependency rules
@@ -144,6 +145,7 @@ for the local hook and scanner commands.
 
 | Feature | Behavior | Main owners | Acceptance evidence |
 |---|---|---|---|
+| Echo computers | Durable shared computers, request journal, retained files/profile, desktop leases and read-only watching | server/echo_*.py, worker/desktop.py, integrations/mcp/echo.py | Echo unit tests; live PNG and RFB lease checks; full Docker CI pending |
 | Credentials | Idempotent init, private atomic rotation, stable server-owned client identity, legacy migration | server/cli.py, server/credentials.py, server/auth.py | tests/unit/test_credentials.py, tests/integration/token_rotation.py |
 | Session MCP | Stable client session header, lazy allocation/reuse, disposable recreation, SQLite generation bindings, six file/process tools | integrations/mcp/, server/workspaces.py, server/session_tools.py, worker/processes.py | tests/unit/test_sessions.py, tests/integration/mcp_sessions.py |
 | Lifecycle | Create/list/delete; 60-3600 second TTL, default 900; capacity 4; periodic/startup cleanup | server/lifecycle.py, server/state.py, runtime/docker.py | tests/unit/test_server.py, tests/unit/test_docker.py, live lifecycle test |
@@ -164,6 +166,63 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 ## Change log
 
+Newest first. Include date, status, behavior, files, verification, remaining gaps.
+
+### 2026-12-12: Dedicated read-only RFB stream for Echo watch mode (complete)
+
+- Start a dedicated view-only `x11vnc -viewonly` (port 5901) and `websockify`
+  (port 6081) pair in `docker/desktop-entrypoint.sh` alongside the interactive
+  instance (ports 5900/6080).
+- Route `mode="watch"` connections on `/echo/computers/{sid}/desktop-stream` to
+  port 6081 without requiring a human lease while keeping interactive control
+  connections strictly gated by a human lease on port 6080.
+- Keep authenticated PNG previews on `/watch` and `/preview` unchanged.
+- Verification: `make check` passed (Ruff, formatting, 53 unit tests, 42-module
+  architecture, HTTP snapshots, content/link and sensitive-path checks); rebuilt
+  `loop-sandbox-desktop:local` and `loop-sandbox-api:local` and passed live
+  `make echo` integration including `mode="watch"` RFB handshake and interactive
+  lease enforcement.
+- Files: `docker/desktop-entrypoint.sh`, `src/loop_sandbox/server/desktop_stream.py`,
+  `tests/unit/test_echo_desktop.py`, `tests/integration/echo.py`, `docs/echo.md`,
+  `CHANGELOG.md`, and `AGENTS.md`.
+
+### 2026-12-12: Echo desktop permissions and failed allocation cleanup (implemented)
+
+- Keep watch output-only and require a human lease for the RFB tunnel.
+- Clean up failed initial allocations and retain volumes during rebuild failures.
+- Add unit regressions for lease enforcement, initial volume rollback, and explicit
+  deletion without a container. CI builds and scans the desktop image and runs
+  make echo, including authenticated PNG preview and RFB lease checks. The
+  desktop entrypoint uses the image-configured home directory.
+- Verification: make check passed 52 tests and static checks. Both Compose
+  configurations and whitespace checks passed. The rebuilt local API passed a
+  live PNG preview and RFB lease check on running Echo desktops. The complete
+  Docker integration suite is pending CI.
+- Files: desktop stream and Echo lifecycle routes, Docker runtime, Echo tests and
+  docs, and the Check workflow. No data migration.
+
+### 2026-12-11: Read-only noVNC watch stream and persistent browser stability (complete)
+
+- Enable live read-only noVNC streaming on `/echo/computers/{sid}/desktop-stream`
+  and `/watch` without acquiring a desktop lease by filtering RFB input events
+  (`KeyEvent`, `PointerEvent`, `ClientCutText`) server-side.
+- Fix persistent Echo Chromium context reuse in `worker/browser.py` when
+  `context.browser` is `None`, clear stale profile lock files before relaunch,
+  and add multi-tab, reload, mouse, JPEG screenshot, and `evaluate` browser
+  actions for full browser-page integration with Loop.
+- Preserve sanitized worker exception details in `worker/echo_operations.py`
+  instead of masking unexpected failures as unknown outcomes.
+- Propagate `TZ` from Compose to controller, worker/desktop containers, and
+  Playwright browser contexts (`timezone_id`) so container and browser times
+  match the host timezone.
+- Verification: `make specs` and `make check` passed (Ruff, formatting, 45 unit
+  tests, 42-module architecture, HTTP snapshots, content/link and sensitive-path
+  checks).
+- Files: `contracts/models.py`, `runtime/docker.py`, `worker/browser.py`,
+  `worker/echo_operations.py`, `server/desktop_stream.py`, `deploy/compose.yaml`,
+  `tests/unit/test_echo_desktop.py`, `docs/echo.md`, `specs/`, `CHANGELOG.md`,
+  and `AGENTS.md`.
+
 ### 2026-12-04: Publication safeguards (implemented)
 
 - Add a versioned pre-push hook and CI checks for Git history and common private
@@ -181,6 +240,26 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 - The first CI image scan flagged the Python base image's public release-signing
   fingerprint. Exempt that exact value in image configuration only. A regression
   test keeps other values in scope.
+
+Newest first. Include date, status, behavior, files, verification, remaining gaps.
+
+### 2026-11-21: Echo extensions (implemented; live validation blocked)
+
+- Add opt-in persistent shared computers, durable request dispatch, explicit
+  lifecycle and desktop ownership; preserve disposable HTTP/MCP defaults.
+- Acceptance: restart retention, request deduplication, shared bindings,
+  cancellation, file conflicts, desktop takeover, images and legacy compatibility.
+- Keep Python/uv architecture and optional model integration. No Loop edits.
+- Add authenticated read-only PNG watching alongside exclusive human/Agent input.
+- Verification: make check passed 37 unit tests, Ruff, 42-module architecture,
+  HTTP snapshot freshness and content/link checks. make package passed archive,
+  metadata, CLI and installed import checks. Both Compose files and shell syntax passed.
+- Live builds failed with Docker storage I/O errors while the host disk was full.
+  No fresh desktop or legacy Docker pass is claimed.
+- Files: contracts/echo.py, server/echo_*.py, desktop session/stream routes,
+  worker Echo/desktop modules, Docker/Compose, MCP adapter, tests and docs.
+- Remaining limits: operator-managed disk quotas/backups, trusted single owner,
+  local desktop image only, no Loop Echo UI integration or real model checks.
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 

@@ -170,3 +170,11 @@ license, metadata and installed imports. make integration requires a dedicated
 authenticated deployment and runs tests sequentially; lifecycle restarts the API.
 Renovate must be enabled by a maintainer; configuration does not activate a bot,
 automatically merge changes or publish releases.
+
+## Echo persistent computers
+
+Opt-in Echo APIs provide shared persistent workspaces, durable request recovery,
+explicit stop/start/rebuild, and an additional Linux desktop image with authenticated
+noVNC takeover. Existing disposable HTTP and MCP defaults remain unchanged.
+See [Echo setup and API](docs/echo.md). Desktop images require make desktop; they
+are not currently part of the published release image set.

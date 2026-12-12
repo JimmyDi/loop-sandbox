@@ -13,6 +13,7 @@ from loop_sandbox.contracts.models import ProcessCommand
 from loop_sandbox.worker.files import resolve_path
 
 jobs = {}
+boot_id = uuid.uuid4().hex
 
 
 def kill(proc):
@@ -24,7 +25,15 @@ def kill(proc):
 
 async def start(root: Path, body: ProcessCommand):
     if len(jobs) >= 64:
-        raise HTTPException(429, "Process history capacity reached; recycle the sandbox")
+        if os.getenv("ECHO_WORKER") != "1":
+            raise HTTPException(429, "Process history capacity reached; recycle the sandbox")
+        # Evict only completed records; never terminate work to free history slots.
+        for old in list(jobs):
+            if jobs[old]["task"].done():
+                jobs.pop(old)["output"].close()
+                break
+        if len(jobs) >= 64:
+            raise HTTPException(429, "Process history capacity reached")
     if sum(not job["task"].done() for job in jobs.values()) >= 4:
         raise HTTPException(429, "At most four commands may run concurrently")
     cwd = resolve_path(root, body.cwd)
@@ -43,6 +52,8 @@ async def start(root: Path, body: ProcessCommand):
         output.close()
         raise
     pid = uuid.uuid4().hex
+    if os.getenv("ECHO_WORKER") == "1":
+        pid = boot_id + "-" + pid
     job = {"proc": proc, "output": output, "timed_out": False, "cancelled": False}
 
     async def finish():
@@ -60,6 +71,8 @@ async def start(root: Path, body: ProcessCommand):
 
 
 def get(pid: str, cursor: int = 0):
+    if os.getenv("ECHO_WORKER") == "1" and not pid.startswith(boot_id + "-"):
+        raise HTTPException(410, "Process belongs to a previous worker boot")
     job = jobs.get(pid)
     if not job:
         raise HTTPException(404, "Process not found in this sandbox generation")
@@ -80,6 +93,8 @@ def get(pid: str, cursor: int = 0):
 
 
 async def cancel(pid: str):
+    if os.getenv("ECHO_WORKER") == "1" and not pid.startswith(boot_id + "-"):
+        raise HTTPException(410, "Process belongs to a previous worker boot")
     if pid not in jobs:
         raise HTTPException(404, "Process not found in this sandbox generation")
     job = jobs[pid]

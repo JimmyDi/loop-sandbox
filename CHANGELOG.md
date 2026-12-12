@@ -20,8 +20,9 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Fixed
 
-- Require a human desktop lease for Echo's RFB tunnel. The read-only watch page
-  refreshes authenticated PNG previews.
+- Require a human desktop lease for Echo's interactive RFB tunnel, and route
+  `mode="watch"` streams to a dedicated read-only (`-viewonly`) x11vnc instance
+  while keeping authenticated PNG previews available on `/watch` and `/preview`.
 - Clean up new Echo volumes after failed allocation and honor explicit file
   deletion when a failed allocation has no container record.
 

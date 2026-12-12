@@ -168,6 +168,24 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-12: Dedicated read-only RFB stream for Echo watch mode (complete)
+
+- Start a dedicated view-only `x11vnc -viewonly` (port 5901) and `websockify`
+  (port 6081) pair in `docker/desktop-entrypoint.sh` alongside the interactive
+  instance (ports 5900/6080).
+- Route `mode="watch"` connections on `/echo/computers/{sid}/desktop-stream` to
+  port 6081 without requiring a human lease while keeping interactive control
+  connections strictly gated by a human lease on port 6080.
+- Keep authenticated PNG previews on `/watch` and `/preview` unchanged.
+- Verification: `make check` passed (Ruff, formatting, 53 unit tests, 42-module
+  architecture, HTTP snapshots, content/link and sensitive-path checks); rebuilt
+  `loop-sandbox-desktop:local` and `loop-sandbox-api:local` and passed live
+  `make echo` integration including `mode="watch"` RFB handshake and interactive
+  lease enforcement.
+- Files: `docker/desktop-entrypoint.sh`, `src/loop_sandbox/server/desktop_stream.py`,
+  `tests/unit/test_echo_desktop.py`, `tests/integration/echo.py`, `docs/echo.md`,
+  `CHANGELOG.md`, and `AGENTS.md`.
+
 ### 2026-12-12: Echo desktop permissions and failed allocation cleanup (implemented)
 
 - Keep watch output-only and require a human lease for the RFB tunnel.

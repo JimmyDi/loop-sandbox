@@ -133,7 +133,7 @@ def test_read_only_watch_does_not_grant_control(monkeypatch):
     assert not echo_operations.leases
 
 
-def test_read_only_ticket_never_opens_rfb_tunnel(monkeypatch):
+def test_read_only_ticket_never_opens_interactive_rfb_tunnel(monkeypatch):
     from loop_sandbox.server import desktop_sessions, desktop_stream, echo_operations
 
     monkeypatch.setattr(desktop_stream, "authentication_disabled", lambda: False)
@@ -150,6 +150,53 @@ def test_read_only_ticket_never_opens_rfb_tunnel(monkeypatch):
         with pytest.raises(WebSocketDisconnect):
             socket.receive_bytes()
     connect.assert_not_called()
+
+
+def test_watch_mode_connects_to_read_only_rfb_port_without_lease(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from loop_sandbox.server import desktop_sessions, desktop_stream, echo_operations
+
+    monkeypatch.setattr(desktop_stream, "authentication_disabled", lambda: False)
+    monkeypatch.setattr(
+        desktop_stream.echo_lifecycle,
+        "require",
+        lambda *_: {
+            "state": "running",
+            "desktop": True,
+            "url": "http://worker-host:8000",
+        },
+    )
+    monkeypatch.setattr(echo_operations, "leases", {})
+
+    captured = {}
+
+    class FakeWorker:
+        async def send(self, message):
+            pass
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            if captured.get("sent"):
+                raise StopAsyncIteration
+            captured["sent"] = True
+            return b"RFB 003.008\n"
+
+    @asynccontextmanager
+    async def fake_connect(uri, **kwargs):
+        captured["uri"] = uri
+        yield FakeWorker()
+
+    monkeypatch.setattr(desktop_stream, "connect", fake_connect)
+    client = TestClient(app)
+    client.cookies.set("echo_desktop", desktop_sessions.issue("owner", "computer"))
+    with client.websocket_connect("/echo/computers/computer/desktop-stream") as socket:
+        socket.send_json({"mode": "watch"})
+        assert socket.receive_bytes() == b"RFB 003.008\n"
+    assert captured["uri"] == "ws://worker-host:6081/websockify"
+    assert not echo_operations.leases
 
 
 def test_persistent_browser_reuses_context_across_operations_and_supports_tabs(monkeypatch):

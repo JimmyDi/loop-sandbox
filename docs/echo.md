@@ -98,7 +98,10 @@ For read-only watching, POST /echo/computers/{sid}/desktop-session without a
 lease_id, then open /echo/computers/{sid}/watch in the same browser. The page
 refreshes authenticated PNG previews once per second without claiming control or
 invalidating Agent screenshots. GET /echo/computers/{sid}/preview also accepts
-owner bearer authentication. The RFB WebSocket requires a human lease.
+owner bearer authentication. For live read-only noVNC streaming, connect to
+/echo/computers/{sid}/desktop-stream with mode="watch" in the first JSON frame;
+the server bridges to a dedicated view-only x11vnc instance without claiming a
+lease. Interactive RFB control requires a human lease.
 
 For human takeover acquire a human lease, POST
 /echo/computers/{sid}/desktop-session?lease_id=... using the owner token, then open

@@ -91,13 +91,18 @@ async def main():
             async with connect(
                 url.replace("http", "ws", 1) + root + "/desktop-stream", subprotocols=["binary"]
             ) as socket:
+                await socket.send(json.dumps({"token": token, "mode": "watch"}))
+                assert (await socket.recv()).startswith(b"RFB")
+            async with connect(
+                url.replace("http", "ws", 1) + root + "/desktop-stream", subprotocols=["binary"]
+            ) as socket:
                 await socket.send(json.dumps({"token": token}))
                 try:
                     await asyncio.wait_for(socket.recv(), timeout=5)
                 except ConnectionClosedOK:
                     pass
                 else:
-                    raise AssertionError("RFB requires a human desktop lease")
+                    raise AssertionError("Interactive RFB requires a human desktop lease")
             await call("DELETE", root + "/lease/" + lease["lease_id"])
             human = await call(
                 "POST", root + "/lease", json={"holder": "check-user", "kind": "human"}

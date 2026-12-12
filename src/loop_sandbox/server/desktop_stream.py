@@ -152,8 +152,9 @@ async def stream(websocket: WebSocket, sid: str):
     try:
         async with asyncio.timeout(10):
             credentials = await websocket.receive_json()
-        if not isinstance(credentials, dict) or credentials.get("mode") == "watch":
-            raise HTTPException(409, "Use the desktop preview for read-only access")
+        if not isinstance(credentials, dict):
+            raise HTTPException(400, "Invalid stream credentials")
+        is_watch = credentials.get("mode") == "watch"
         if credentials.get("token") or authentication_disabled():
             raw_token = credentials.get("token") or ""
             owner = await authorize(("Bearer " + raw_token) if raw_token else "")
@@ -165,28 +166,32 @@ async def stream(websocket: WebSocket, sid: str):
         if data["state"] != "running" or not data["desktop"]:
             raise HTTPException(409, "Running desktop required")
 
-        current = echo_operations.lease(sid, lease_id, kind="human")
+        current = None if is_watch else echo_operations.lease(sid, lease_id, kind="human")
         host = urlparse(data["url"]).hostname
+        port = 6081 if is_watch else 6080
 
         async with connect(
-            f"ws://{host}:6080/websockify", subprotocols=["binary"], max_size=4 * 1024 * 1024
+            f"ws://{host}:{port}/websockify", subprotocols=["binary"], max_size=4 * 1024 * 1024
         ) as worker:
 
             async def to_worker():
                 while True:
-                    echo_operations.lease(sid, current["lease_id"], kind="human")
+                    if current is not None:
+                        echo_operations.lease(sid, current["lease_id"], kind="human")
                     message = await websocket.receive_bytes()
-                    echo_operations.lease(sid, current["lease_id"], kind="human")
+                    if current is not None:
+                        echo_operations.lease(sid, current["lease_id"], kind="human")
                     await worker.send(message)
 
             async def to_client():
                 async for message in worker:
-                    echo_operations.lease(sid, current["lease_id"], kind="human")
+                    if current is not None:
+                        echo_operations.lease(sid, current["lease_id"], kind="human")
                     await websocket.send_bytes(message)
 
             async def deadline():
                 while echo_lifecycle.require(sid, owner)["state"] == "running":
-                    if (
+                    if current is not None and (
                         echo_operations.leases.get(sid) is not current
                         or current["expires_at"] <= time.time()
                     ):

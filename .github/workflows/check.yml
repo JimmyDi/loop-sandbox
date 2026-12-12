@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
-          version: "0.7.6"
+          version: "0.13.14"
           python-version: "3.12"
       - run: make install
       - run: make check
@@ -65,7 +65,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
-          version: "0.7.6"
+          version: "0.13.14"
           python-version: "3.12"
       - run: make install
       - run: make setup

@@ -6,7 +6,7 @@
 | 401 | Reconnect using the current credentials.json token; rotation invalidates old tokens immediately |
 | Worker startup timed out | Check docker ps -a, worker logs, image architecture, memory, and PID limits |
 | 404 | Sandbox missing, expired, or removed during API restart |
-| Chromium executable missing | Check CHROMIUM_EXECUTABLE and Chromium installation in the image |
+| Browser unavailable | Rebuild the worker image. Verify Xvfb is running and the system Python can load the WebKit2 4.1 bindings. Use the default image startup command. |
 | Browser crashed | Check Docker memory, the 1 GiB worker limit, and 256 MiB shared memory |
 | Network access fails | Offline by default; enable ALLOW_EGRESS, then recreate the API and sandboxes |
 | Agent 503 | LLM_API_KEY is not configured |

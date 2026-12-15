@@ -15,6 +15,11 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Changed
 
+- All workers now use WebKitGTK on Xvfb. Only Desktop includes XFCE and remote
+  control. Use CSS selectors and synchronous JavaScript expressions. Replace
+  the old worker extra with `uv sync --frozen`. Rebuild images and existing Echo
+  computers, then sign in again if migrating from Chromium. See [Echo](docs/echo.md).
+
 - Extended `BrowserAction` with multi-tab management, reload, mouse actions,
   JPEG screenshots, and page script evaluation for Loop browser integration.
 
@@ -26,9 +31,7 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 - Clean up new Echo volumes after failed allocation and honor explicit file
   deletion when a failed allocation has no container record.
 
-- Fixed Echo persistent Chromium context reuse across consecutive operations,
-  cleaned stale profile lock files before relaunch, and preserved sanitized
-  worker exception details instead of masking them as unknown outcomes.
+- Echo preserves sanitized worker exception details when an operation fails.
 
 ## [0.1.0] - Initial release
 

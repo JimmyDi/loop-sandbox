@@ -8,7 +8,6 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from playwright.async_api import Error as BrowserError
 
 from loop_sandbox.contracts.echo import DesktopAction
 from loop_sandbox.contracts.models import (
@@ -19,7 +18,7 @@ from loop_sandbox.contracts.models import (
     ProcessCommand,
 )
 from loop_sandbox.worker import desktop, echo_operations, files, processes
-from loop_sandbox.worker.browser import close_browser, run_browser
+from loop_sandbox.worker.browser import BrowserError, close_browser, run_browser
 from loop_sandbox.worker.commands import run_command
 
 ROOT = Path(os.getenv("WORKSPACE_ROOT", "/workspace")).resolve()

@@ -29,7 +29,7 @@ make up
 make smoke
 ~~~
 
-The first build installs Chromium and CJK fonts. A successful smoke test prints PASS and saves downloaded JSON and a browser screenshot in artifacts/. It creates two real containers, verifies file isolation, Python execution, browser input and clicks, screenshots, downloads, and command timeouts, then removes the containers.
+The first build installs WebKitGTK, Xvfb and CJK fonts. A successful smoke test prints PASS and saves downloaded JSON and a browser screenshot in artifacts/. It creates two real containers, verifies file isolation, Python execution, browser input and clicks, screenshots, downloads, and command timeouts, then removes the containers.
 
 The API defaults to http://127.0.0.1:8080, with interactive documentation at /docs. All business endpoints require Authorization: Bearer <token>. Setup generates private credentials in the Git-ignored .loop-sandbox/credentials.json (mode 0600) and creates .env for deployment settings. Do not commit keys or put them in command history.
 
@@ -71,7 +71,7 @@ See [MCP details](docs/mcp.md) for schemas, authentication and lifecycle.
 | Lifecycle | Create, list, and destroy; default TTL of 15 minutes, configurable from 60 to 3600 seconds; up to 4 containers |
 | Files | UTF-8 reads and writes, binary downloads, workspace path checks; files are removed with the container |
 | Execution | Shell and Python; 1-60 second timeouts; exit codes, timeout flags, and a 64 KiB output limit |
-| Browser | Chromium navigation, offline HTML, page text, clicks, form filling, and PNG screenshots |
+| Browser | WebKitGTK navigation, offline HTML, page text, CSS selectors, form filling, and PNG/JPEG screenshots |
 | Agent | Chat Completions tools/tool_calls; executes tools step by step and returns answer and trace |
 | Network | A dedicated bridge network per workspace; worker outbound access disabled by default; no published worker ports |
 
@@ -113,7 +113,7 @@ flowchart LR
     Agent --> Model[Model API]
     Agent --> Worker[Workspace worker]
     API --> Worker
-    Worker --> Capabilities[Files / Shell / Chromium]
+    Worker --> Capabilities[Files / Shell / WebKitGTK]
 ~~~
 
 - src/loop_sandbox/server/: public HTTP application, routes, authentication, lifecycle, and worker transport.
@@ -138,14 +138,14 @@ record in every change set. It is the single source for coding agent instruction
 feature inventory, and development history.
 
 ~~~bash
-uv sync --frozen --extra worker
+uv sync --frozen
 make check
 python3 tests/integration/lifecycle.py
 ~~~
 
-Python dependencies, including transitive versions, are recorded in uv.lock; container builds use the same lockfile. Chromium comes from Debian packages, and Playwright uses the system browser specified by CHROMIUM_EXECUTABLE. System packages may change between builds; pin the base image digest and validate browser behavior for releases.
+Python dependencies, including transitive versions, are recorded in uv.lock; container builds use the same lockfile. All workers run WebKitGTK on Xvfb. The browser child uses Debian system Python with PyGObject. The worker API uses the Python dependencies from the lockfile. System packages may change between builds; pin the base image digest and validate browser behavior for releases.
 
-The lifecycle verification script requires a running service. It creates four workspaces, waits approximately 70 seconds for TTL cleanup, and forcibly restarts this project's API. Finish active tasks before running it. Component tests cover authentication, file boundaries, cleanup order, and agent dispatch; they do not replace real Docker/Chromium smoke tests. See [validation results](docs/validation.md), [Azure deployment](docs/azure.md), and [troubleshooting](docs/troubleshooting.md).
+The lifecycle verification script requires a running service. It creates four workspaces, waits approximately 70 seconds for TTL cleanup, and forcibly restarts this project's API. Finish active tasks before running it. Component tests cover authentication, file boundaries, cleanup order, and agent dispatch; they do not replace real Docker/WebKitGTK smoke tests. See [validation results](docs/validation.md), [Azure deployment](docs/azure.md), and [troubleshooting](docs/troubleshooting.md).
 
 ## Operating boundaries
 
@@ -175,6 +175,9 @@ automatically merge changes or publish releases.
 
 Opt-in Echo APIs provide shared persistent workspaces, durable request recovery,
 explicit stop/start/rebuild, and an additional Linux desktop image with authenticated
-noVNC takeover. Existing disposable HTTP and MCP defaults remain unchanged.
+noVNC takeover. Desktop browser actions open a native WebKitGTK window on Xvfb.
+All workers run without a viewer. Non-desktop images omit XFCE, VNC and noVNC.
+Disposable workers use an ephemeral browser profile. Echo computers retain website
+data in their home volume.
 See [Echo setup and API](docs/echo.md). Desktop images require make desktop; they
 are not currently part of the published release image set.

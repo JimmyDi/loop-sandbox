@@ -1,10 +1,10 @@
-.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down desktop echo
+.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down desktop echo webkit
 
 COMPOSE = docker compose --env-file .env -f deploy/compose.yaml
 setup:
 	python3 scripts/setup.py
 install:
-	uv sync --frozen --extra worker
+	uv sync --frozen
 check:
 	uv run ruff check .
 	uv run ruff format --check .
@@ -28,6 +28,8 @@ build:
 desktop:
 	docker build -f docker/worker.Dockerfile -t loop-sandbox-worker:local .
 	docker build -f docker/desktop.Dockerfile -t loop-sandbox-desktop:local .
+webkit:
+	sh scripts/check_webkit.sh
 up:
 	$(COMPOSE) up -d --wait
 smoke:

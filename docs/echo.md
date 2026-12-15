@@ -89,10 +89,34 @@ operations. Reboot and controller restart revoke all leases.
 
 Desktop actions: screenshot, click, type, keypress, scroll. The screen is 1280×800.
 Input requires the latest screenshot_id; each input consumes it. Handoff and
-browser actions invalidate it. Browser uses a persistent Chromium profile in the
-same visible desktop. Shell can also manipulate the GUI; the host must coordinate
-such commands with desktop ownership rather than treating the lease as a shell
-security boundary.
+browser actions invalidate it. On desktop computers the first browser operation opens a
+WebKitGTK window on the Xvfb desktop. The same tabs are available for human takeover through
+noVNC. Closing the viewer leaves the browser running while the computer is active.
+The existing idle stop policy still applies. Shell can also manipulate the GUI;
+the host must coordinate shell commands with desktop ownership. The lease does
+not restrict shell access.
+
+### Browser compatibility
+
+Run `make desktop` to build both images. Both modes use WebKitGTK on Xvfb.
+Non-desktop computers provide a 1280 × 800 page without a window manager, VNC
+or viewer. Only desktop computers support human takeover.
+Stop and rebuild an existing computer to adopt the new image. Starting a retained
+container alone keeps its old image. Rebuild preserves the home volume. WebKitGTK
+stores website data and persistent cookies under `~/.echo/webkit`. It leaves the
+Chromium profile untouched. Sign in again when switching engines.
+
+Both modes use the existing browser request and response fields. The worker
+sends serialized requests over private pipes to a GTK process. JavaScript runs in
+the active WebView. Use synchronous expressions returning JSON-compatible values
+for `evaluate` and CSS selectors for `click` and `fill`. Playwright-specific selector
+syntax is unavailable. Screenshots capture the visible web page. Mouse coordinates
+are relative to that page. The worker maps them to desktop input with xdotool.
+A crashed or timed-out browser process can lose its tabs. The next operation starts
+a fresh window without automatically replaying interrupted actions. The browser
+works without a connected viewer in both modes.
+
+### Watching and taking control
 
 For read-only watching, POST /echo/computers/{sid}/desktop-session without a
 lease_id, then open /echo/computers/{sid}/watch in the same browser. The page

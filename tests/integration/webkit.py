@@ -154,8 +154,12 @@ def check(client):
             response.raise_for_status()
             return response.json()
 
-        for width, height in ((960, 1254), (1280, 800)):
-            desktop_action("resize", width=width, height=height)
+        for width, height, theme in (
+            (960, 1254, "dark"),
+            (960, 1254, "light"),
+            (1280, 800, "dark"),
+        ):
+            desktop_action("resize", width=width, height=height, theme=theme)
             for _ in range(40):
                 if run("evaluate", script="innerWidth")["value"] == width:
                     break
@@ -163,6 +167,31 @@ def check(client):
             else:
                 raise AssertionError("WebView did not follow the virtual display")
             check_dock(width, height)
+            # Sample blank areas of the XFCE panel and the GTK toolbar, outside the page.
+            for _ in range(20):
+                matched = subprocess.run(
+                    [
+                        "/usr/bin/python3",
+                        "-c",
+                        """
+import sys
+import gi
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk
+screen = Gdk.get_default_root_window()
+def dark(x, y):
+    return sum(Gdk.pixbuf_get_from_window(screen, x, y, 1, 1).get_pixels()[:3]) < 384
+sys.exit(0 if dark(450, 10) == dark(5, 50) == (sys.argv[1] == "dark") else 1)
+""",
+                        theme,
+                    ],
+                    timeout=3,
+                )
+                if matched.returncode == 0:
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError("Desktop and browser did not follow the requested theme")
             image = desktop_action("screenshot")
             assert (image["width"], image["height"]) == (width, height)
             png = base64.b64decode(image["base64"])
@@ -206,6 +235,26 @@ def check(client):
     assert run("inspect")["url"] == "about:blank"
     run("open", url=address)
     assert ("fixture=yes" in run("evaluate", script="document.cookie")["value"]) == persistent
+    if persistent:
+        for index, zone in enumerate(("America/New_York", "Asia/Tokyo")):
+            before = run("list_tabs")["active"]
+            response = client.post(
+                "/echo/operations",
+                json={
+                    "request_id": f"zone-{index}",
+                    "digest": f"zone-{index}",
+                    "time_zone": zone,
+                    "name": "browser",
+                    "arguments": {"action": "open", "url": address},
+                },
+            )
+            assert response.json()["status"] == "succeeded", response.text[:200]
+            assert (
+                run("evaluate", script="Intl.DateTimeFormat().resolvedOptions().timeZone")["value"]
+                == zone
+            )
+            assert before in {item["id"] for item in run("list_tabs")["tabs"]}
+            assert "fixture=yes" in run("evaluate", script="document.cookie")["value"]
     print(f"Browser checks passed (desktop={desktop}, persistent={persistent})")
 
 

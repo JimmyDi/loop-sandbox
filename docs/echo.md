@@ -35,6 +35,22 @@ rejects. Failed allocation is not automatically repeated; inspect, destroy and
 create with a new request ID. Retained volumes of destroyed computers require
 explicit operator cleanup; they cannot yet be imported into a different computer.
 
+## Caller time zone
+
+On POST /echo/computers and POST /echo/computers/{sid}/operations the optional
+X-Loop-Time-Zone header accepts an IANA name such as Europe/Paris. Unknown zones
+return 422. New computers inherit the supplied zone or fall back to the service
+TZ. Rebuilds retain the creation zone. A retry with the same request ID reuses
+the previous result even if the caller has moved.
+
+On a reused computer, browser, desktop and exec operations with this header set
+the XFCE clock and the zone for subsequent worker processes. The most recent
+setting is shared until the worker restarts or another caller supplies a zone.
+Existing processes and tabs keep their original time zone. On the next browser
+open across zones, WebKit creates a new tab sharing the profile and leaves the
+previous page intact. Upgrade the API and worker images together and rebuild
+retained workers for live updates.
+
 ## Shared bindings and execution
 
 PUT /echo/computers/{sid}/bindings accepts conversation_id. Several conversations
@@ -94,6 +110,10 @@ the browser, send a desktop operation with arguments
 1920 and heights from 480 to 1920. Only resize accepts either an agent or a human
 lease matching the execution ID. Both preview and takeover follow the new size.
 Rebuild the API and desktop images and launch an updated desktop worker to enable it.
+
+The optional resize argument `theme` accepts `light` or `dark`. It changes XFCE and
+browser controls even when the resolution stays the same. The appearance is
+shared across viewers. Omitting the argument preserves the current theme.
 
 After resizing, take a new screenshot before sending input.
 Input requires the latest screenshot_id; each input consumes it. Handoff and

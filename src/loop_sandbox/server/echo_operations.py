@@ -114,7 +114,7 @@ def validate(name, arguments):
     return arguments
 
 
-async def execute(sid, owner, body):
+async def execute(sid, owner, body, zone=None):
     binding(sid, owner, body.actor.conversation_id)
     try:
         arguments = validate(body.name, body.arguments)
@@ -157,6 +157,11 @@ async def execute(sid, owner, body):
                     "digest": digest,
                     "name": body.name,
                     "arguments": arguments,
+                    **(
+                        {"time_zone": zone}
+                        if zone and body.name in ("browser", "desktop", "exec")
+                        else {}
+                    ),
                 },
             )
             record.update(response.json())

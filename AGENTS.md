@@ -168,6 +168,23 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Desktop theme (implemented)
+
+- DesktopAction accepts a light or dark theme during resize. The desktop image
+  registers GTK's dark stylesheet, worker/desktop.py updates XFCE and browser
+  controls follow GTK theme notifications. Rebuild the API and desktop images.
+- Scoped unit checks, schemas, Ruff and isolated WebKit tests passed. Verified
+  live panel and toolbar colors at fixed and changing resolutions and across
+  control handoff.
+
+### 2026-12-16: Caller time zone (implemented)
+
+- Echo routes validate the optional X-Loop-Time-Zone header. Provisioning applies
+  TZ and worker operations synchronize XFCE and WebKit contexts for new pages.
+  Live pages keep their zone. Upgrade controller and worker images together.
+- Scoped tests, schema checks, Ruff, architecture and isolated WebKit checks
+  passed. Verified clock changes and profile retention across time zones.
+
 ### 2026-12-16: Local desktop artwork (implemented)
 
 - Makefile applies the optional brand layer after building the desktop base.

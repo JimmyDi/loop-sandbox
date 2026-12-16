@@ -51,6 +51,7 @@ class LeaseRequest(StrictModel):
 
 class DesktopAction(StrictModel):
     action: Literal["screenshot", "click", "type", "keypress", "scroll", "resize"]
+    theme: Literal["light", "dark"] | None = None
     width: int | None = Field(default=None, ge=800, le=1920, strict=True)
     height: int | None = Field(default=None, ge=480, le=1920, strict=True)
     screenshot_id: str | None = None

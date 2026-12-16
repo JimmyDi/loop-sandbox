@@ -27,7 +27,7 @@ class BrowserControls:
         Gtk.StyleContext.add_provider_for_screen(
             browser.window.get_screen(), self.provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
-        self.dark = Gtk.Settings.get_default().get_property("gtk-application-prefer-dark-theme")
+        self.dark = self.is_dark(Gtk.Settings.get_default())
         header = Gtk.HeaderBar(
             title=browser.window.get_title(),
             show_close_button=True,
@@ -60,8 +60,19 @@ class BrowserControls:
         browser.book.set_name("loop-tabs")
         browser.book.connect("switch-page", lambda _, view, index: self.sync(view))
         browser.window.connect("key-press-event", self.shortcut)
+        Gtk.Settings.get_default().connect("notify::gtk-theme-name", self.follow_theme)
         self.style()
         header.show_all()
+
+    @staticmethod
+    def is_dark(settings):
+        return settings.get_property("gtk-theme-name").lower().endswith(
+            "-dark"
+        ) or settings.get_property("gtk-application-prefer-dark-theme")
+
+    def follow_theme(self, settings, _property):
+        self.dark = self.is_dark(settings)
+        self.style()
 
     def style(self):
         apply_style(self.provider, self.dark)

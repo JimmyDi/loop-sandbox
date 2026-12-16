@@ -27,6 +27,15 @@ async def preview():
         return await capture()
 
 
+async def apply_theme(theme: str):
+    dark = theme == "dark"
+    for channel, key, kind, value in (
+        ("xsettings", "/Net/ThemeName", "string", "Adwaita-dark" if dark else "Adwaita"),
+        ("xfce4-panel", "/panels/dark-mode", "bool", str(dark).lower()),
+    ):
+        await command("xfconf-query", "-c", channel, "-p", key, "-n", "-t", kind, "-s", value)
+
+
 async def run(body: DesktopAction):
     global snapshot_id
     async with lock:
@@ -35,6 +44,8 @@ async def run(body: DesktopAction):
                 raise HTTPException(422, "Width and height required")
             snapshot_id = None
             await resize(body.width, body.height)
+            if body.theme:
+                await apply_theme(body.theme)
             return {"width": body.width, "height": body.height}
         if body.action == "screenshot":
             width, height = await geometry()

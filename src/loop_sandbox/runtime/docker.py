@@ -26,7 +26,7 @@ def cleanup(rec):
         client.close()
 
 
-def provision(sid, token, *, persistent=False, desktop=False, retain_volumes=False):
+def provision(sid, token, *, persistent=False, desktop=False, retain_volumes=False, time_zone=None):
     client = daemon()
     network = None
     container = None
@@ -59,7 +59,7 @@ def provision(sid, token, *, persistent=False, desktop=False, retain_volumes=Fal
             network=network.name,
             environment={
                 "WORKER_TOKEN": token,
-                **({"TZ": os.environ["TZ"]} if os.getenv("TZ") else {}),
+                **({"TZ": zone} if (zone := time_zone or os.getenv("TZ")) else {}),
                 **({"ECHO_WORKER": "1", "HOME": "/home/worker"} if persistent else {}),
             },
             labels=labels,

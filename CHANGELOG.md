@@ -6,6 +6,9 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Added
 
+- Echo accepts an optional X-Loop-Time-Zone header for computer creation and
+  operations. Desktop clocks and newly opened pages follow the caller's time zone.
+
 - Local and CI publication checks for outgoing credentials, personal email, local
   paths and risky files, with archive and release image safeguards.
 
@@ -15,7 +18,7 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Changed
 
-- Echo Desktop supports live resolution changes for both preview and takeover. Rebuild the API and desktop images to enable resizing.
+- Echo Desktop supports live resolution changes for both preview and takeover. Viewers can also synchronize XFCE and browser toolbar colors. Rebuild the API and desktop images to enable resizing.
 
 - Echo Desktop adds compact navigation, centered branding, circular window controls,
   closable tabs with site icons, loading and HTTPS indicators, keyboard shortcuts

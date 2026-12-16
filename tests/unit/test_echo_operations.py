@@ -231,3 +231,12 @@ def test_resize_requires_matching_desktop_lease(computer, monkeypatch, kind):
         assert result["status"] == "succeeded"
 
     asyncio.run(scenario())
+
+
+def test_zone_follows_operation_without_changing_replay(computer, monkeypatch):
+    forward = AsyncMock(return_value=SimpleNamespace(json=lambda: {"status": "succeeded"}))
+    monkeypatch.setattr(echo_operations, "forward", forward)
+    for zone in ["Europe/Paris", "UTC"]:
+        asyncio.run(echo_operations.execute("computer", "owner", request(), zone))
+    assert forward.await_count == 1
+    assert forward.await_args.kwargs["json"]["time_zone"] == "Europe/Paris"

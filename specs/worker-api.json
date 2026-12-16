@@ -245,6 +245,21 @@
             "title": "Text",
             "type": "string"
           },
+          "theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
           "width": {
             "anyOf": [
               {

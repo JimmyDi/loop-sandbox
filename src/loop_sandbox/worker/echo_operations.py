@@ -6,6 +6,7 @@ import binascii
 import json
 import os
 import sqlite3
+import time
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -14,6 +15,7 @@ from loop_sandbox.contracts.echo import DesktopAction
 from loop_sandbox.contracts.models import BrowserAction, FileEdit, FileWrite, ProcessCommand
 from loop_sandbox.worker import desktop, files, processes
 from loop_sandbox.worker.browser import run_browser
+from loop_sandbox.worker.display_size import command
 
 lock = asyncio.Lock()
 
@@ -44,6 +46,24 @@ def get(request):
 
 async def dispatch(root, state, body):
     name, arguments = body["name"], body["arguments"]
+    zone = body.get("time_zone")
+    if zone and getattr(state, "caller_zone", None) != zone:
+        if os.getenv("ECHO_DESKTOP") == "1":
+            await command(
+                "xfconf-query",
+                "-c",
+                "xfce4-panel",
+                "-p",
+                "/plugins/plugin-8/timezone",
+                "-n",
+                "-t",
+                "string",
+                "-s",
+                zone,
+            )
+        os.environ["TZ"] = zone
+        time.tzset()
+        state.caller_zone = zone
     if name == "upload_file":
         try:
             data = base64.b64decode(arguments["base64"], validate=True)

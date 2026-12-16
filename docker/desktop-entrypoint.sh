@@ -38,7 +38,10 @@ if source.is_file():
         tree.write(temporary, encoding="utf-8", xml_declaration=True)
         temporary.replace(config)
 PYTHON
-dbus-run-session -- startxfce4 >/tmp/echo-desktop.log 2>&1 &
+# Share the desktop session bus with the worker for clock updates.
+DBUS_SESSION_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address=1)
+export DBUS_SESSION_BUS_ADDRESS
+startxfce4 >/tmp/echo-desktop.log 2>&1 &
 x11vnc -display :99 -xrandr -loop200 -localhost -nopw -forever -shared -rfbport 5900 >/tmp/echo-vnc.log 2>&1 &
 websockify --web=/usr/share/novnc 6080 localhost:5900 >/tmp/echo-stream.log 2>&1 &
 x11vnc -display :99 -xrandr -loop200 -localhost -nopw -forever -shared -viewonly -rfbport 5901 >/tmp/echo-vnc-ro.log 2>&1 &

@@ -164,7 +164,7 @@ def perform(browser, body):
     if action == "open":
         if not (body["url"] or "").startswith(("http://", "https://")):
             raise ActionError(400, "HTTP(S) URL required")
-        if body["new_tab"] or not view:
+        if body["new_tab"] or not view or view.get_context() != browser.context:
             view = browser.add()
         load(view, lambda: view.load_uri(body["url"]))
     if not view:

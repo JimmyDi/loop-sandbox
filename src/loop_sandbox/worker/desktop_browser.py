@@ -18,6 +18,7 @@ from loop_sandbox.worker.webkit_actions import ActionError, perform  # noqa: E40
 class DesktopBrowser:
     def __init__(self):
         desktop = os.getenv("ECHO_DESKTOP") == "1"
+        self.zone = os.getenv("TZ")
         self.context = self.create_context()
         self.window = Gtk.Window(title="Loop Sandbox Browser")
         self.window.connect("destroy", lambda *_: Gtk.main_quit())
@@ -54,6 +55,17 @@ class DesktopBrowser:
             str(profile / "cookies.sqlite"), WebKit2.CookiePersistentStorage.SQLITE
         )
         return context
+
+    def sync_zone(self, zone):
+        if not zone or zone == self.zone:
+            return
+        # WebKit fixes the time zone at context creation. Keep live views intact.
+        self.context = WebKit2.WebContext(
+            website_data_manager=self.context.get_website_data_manager(), time_zone_override=zone
+        )
+        if self.controls:
+            self.context.set_favicon_database_directory(None)
+        self.zone = zone
 
     @property
     def active(self):
@@ -95,7 +107,9 @@ def serve(browser, output):
     # Blocking pipe reads stay off the GTK thread. The worker serializes requests.
     def dispatch(line):
         try:
-            reply = {"result": perform(browser, json.loads(line))}
+            body = json.loads(line)
+            browser.sync_zone(body.pop("time_zone", None))
+            reply = {"result": perform(browser, body)}
         except ActionError as error:
             reply = {"error": str(error), "status": error.status}
         except Exception as error:

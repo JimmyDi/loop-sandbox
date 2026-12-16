@@ -15,6 +15,8 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Changed
 
+- API and worker images use Python 3.15 with compatible Pydantic wheels.
+
 - All workers now use WebKitGTK on Xvfb. Only Desktop includes XFCE and remote
   control. Use CSS selectors and synchronous JavaScript expressions. Replace
   the old worker extra with `uv sync --frozen`. Rebuild images and existing Echo

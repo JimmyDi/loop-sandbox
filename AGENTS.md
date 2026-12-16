@@ -168,6 +168,12 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Use a Pydantic core wheel compatible with Python 3.15 images (implemented)
+
+- Updated pyproject.toml and uv.lock to use Pydantic 2.14.4 with Python 3.15 wheels.
+- Offline checks (56 tests), packaging and Linux AMD64/ARM64 dependency resolution
+  passed. Docker Hub was unreachable locally. CI covers the image builds.
+
 ### 2026-12-16: Shared WebKitGTK worker (implemented)
 
 - worker/browser.py now handles every browser request. Removed both backend

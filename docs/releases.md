@@ -84,7 +84,7 @@ Review any additional artifact, screenshot or archive locally before upload.
    release; drafts do not trigger image publication.
 4. The workflow checks the tag/version and main ancestry, runs package checks, then
    builds and tests native AMD64/ARM64 images. Each architecture passes the full
-   sequential HTTP/Chromium, MCP, rotation and lifecycle suite before pushing
+   sequential HTTP/WebKitGTK, MCP, rotation and lifecycle suite before pushing
    sha-<commit>-<architecture> candidate tags. Candidates are not release tags.
 5. Only after both architectures pass does the workflow assemble the two versioned
    multi-platform manifests. A partial registry failure can publish one manifest;

@@ -73,6 +73,7 @@ jobs:
       - run: make check-docker-context
       - run: make build
       - run: make desktop
+      - run: make webkit
       - name: Scan native image layers
         env:
           SANDBOX_GITLEAKS_DOCKER: '1'

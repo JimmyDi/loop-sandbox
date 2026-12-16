@@ -168,6 +168,13 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Keep integration file reads off the event loop and verify dependency updates (implemented)
+
+- Echo and MCP integration tests defer file reads to a thread. Refreshed both
+  OpenAPI snapshots for optional validation error fields.
+- Ruff, 56 unit tests, architecture, schemas, content and package checks passed.
+  Live integration runs in CI.
+
 ### 2026-12-16: Shared WebKitGTK worker (implemented)
 
 - worker/browser.py now handles every browser request. Removed both backend

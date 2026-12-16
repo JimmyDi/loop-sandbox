@@ -16,7 +16,9 @@ async def main():
     url = os.getenv("SANDBOX_BASE_URL", "http://127.0.0.1:8080")
     token = (
         os.getenv("DEMO_API_KEY")
-        or json.loads(Path(".loop-sandbox/credentials.json").read_text())["token"]
+        or json.loads(await asyncio.to_thread(Path(".loop-sandbox/credentials.json").read_text))[
+            "token"
+        ]
     )
     async with httpx.AsyncClient(
         base_url=url, headers={"Authorization": "Bearer " + token}, timeout=90

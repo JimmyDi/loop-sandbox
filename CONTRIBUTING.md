@@ -23,7 +23,7 @@ make check is offline: lint, formatting, unit tests, architecture, HTTP snapshot
 and content checks. Run affected tests first for focused edits, then static checks.
 Use make specs for intentional API changes; never edit snapshots manually.
 
-make integration runs HTTP/Chromium, MCP, token rotation and lifecycle sequentially.
+make integration runs HTTP/WebKitGTK, MCP, token rotation and lifecycle sequentially.
 Use a dedicated authenticated deployment with no active user sessions. Rotation
 changes the token temporarily and restores it in finally. Lifecycle consumes all
 capacity and hard-restarts the controller. Never run live checks concurrently or

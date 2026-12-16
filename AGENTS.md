@@ -151,7 +151,7 @@ for the local hook and scanner commands.
 | Lifecycle | Create/list/delete; 60-3600 second TTL, default 900; capacity 4; periodic/startup cleanup | server/lifecycle.py, server/state.py, runtime/docker.py | tests/unit/test_server.py, tests/unit/test_docker.py, live lifecycle test |
 | Files | UTF-8 read/write up to 1 MB; binary download up to 5 MB; workspace path checks; temporary storage | worker/files.py, worker/app.py, server/client.py, contracts/models.py | tests/unit/test_files.py, live smoke test |
 | Commands | Shell/Python in /workspace; 1-60 second timeout; exit code, timeout/truncation flags; 64 KiB returned output | worker/commands.py, worker/app.py, server/client.py | tests/unit/test_commands.py, live smoke test |
-| Browser | Headless Chromium; open/set_content/snapshot/click/fill/screenshot; one reused page per sandbox | worker/browser.py, worker/app.py, docker/worker.Dockerfile | Real Chromium smoke test |
+| Browser | WebKitGTK and Xvfb on every worker, optional XFCE and noVNC | worker/browser.py, worker/desktop_browser.py, worker/webkit_actions.py, docker/worker-entrypoint.sh | make webkit |
 | Runtime boundaries | Non-root, read-only root, CPU/memory/PID limits, dedicated networks, no published worker ports, offline by default | runtime/docker.py, deploy/compose.yaml, docker/worker.Dockerfile | Live lifecycle test; not hostile multi-tenant isolation |
 | Optional model integration | Compatible Chat Completions tools, budgets and trace; requires LLM_API_KEY | integrations/model_agent/, server/main.py | tests/unit/test_model_agent.py; real model check pending |
 | HTTP contracts | Generated public/internal OpenAPI snapshots; no API changes during reorganization | contracts/, server/routes/, specs/, scripts/export_specs.py | Snapshot checks and pre/post schema comparison |
@@ -173,6 +173,26 @@ Newest first. Include date, status, behavior, files, verification, remaining gap
 - The check workflow fetches an unavailable previous tip by commit ID before
   scanning the original range. A fetch failure still blocks the check.
 - Verified YAML and shell syntax and replayed the missing-base scan in a fresh clone.
+
+### 2026-12-16: Shared WebKitGTK worker (implemented)
+
+- worker/browser.py now handles every browser request. Removed both backend
+  adapters and the worker package extra. docker/worker-entrypoint.sh starts Xvfb.
+  Only the desktop image starts XFCE and noVNC. Disposable browser profiles are
+  ephemeral. Rebuild existing Echo computers to switch to the shared engine.
+- Added make webkit and CI coverage for all three configurations. 34 scoped tests,
+  Ruff, package, architecture, schema, Docker context and isolated browser checks
+  passed. See docs/validation.md for the local dependency layer and test limits.
+
+### 2026-12-15: Native Echo desktop browser (implemented)
+
+- worker/browser.py selects browser_webkit.py for desktop workers. desktop_browser.py
+  and webkit_actions.py run a GTK window on Xvfb. app.py uses the backend error type.
+  browser_playwright.py retains non-desktop Chromium behavior. desktop.Dockerfile
+  adds system GI bindings. Rebuild existing computers and sign in again.
+- 26 focused unit tests passed, including test_browser_webkit.py and test_echo_desktop.py.
+  Ruff, architecture, schema checks and isolated Docker checks passed. See
+  docs/validation.md and tests/integration/webkit.py for coverage and build limitations.
 
 ### 2026-12-12: Dedicated read-only RFB stream for Echo watch mode (complete)
 

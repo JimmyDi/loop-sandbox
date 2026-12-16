@@ -1,5 +1,33 @@
 # Local validation record
 
+## Shared WebKitGTK browser (2026-12-16)
+
+Build both images with `make desktop` and run `make webkit`. This check starts
+isolated disposable, persistent and desktop workers without outbound networking.
+It verifies offline HTML, browser input, tabs, screenshots, process recovery,
+profile lifetimes and desktop service availability. Each test terminates its own
+browser process. Never run the integration script in an existing user session.
+
+Set `BROWSER_SCRIPT` to the absolute path of a built browser_use.js before
+running the check to include snapshot, describe and file selection operations.
+
+All three configurations passed with the optional browser script. No manual
+viewer session, external website or live model was used. Docker Desktop stopped
+during a clean worker build. After recovery the tested images used fresh Debian
+browser packages and Python packages copied from the local API image. All 35
+applicable production requirements matched the lockfile. The clean Python
+package download step was not verified.
+
+## Native desktop browser (2026-12-15)
+
+Isolated desktop and headless image checks passed. The desktop test covered
+page scripts, file selection with synthetic data, pointer input, tabs, screenshots,
+RFB greeting and persistent cookies after browser process restart. The headless
+check covered offline HTML and PNG capture. No live controller, interactive noVNC
+handoff, real account, or model was used. The desktop package installation passed.
+A full make desktop rebuild stalled downloading uv and was cancelled. The tested
+images reuse local dependency layers with matching uv.lock and current worker source.
+
 ## Echo extension verification (2026-11-21)
 
 - make check passed 37 unit tests, Ruff, 42-module architecture boundaries,

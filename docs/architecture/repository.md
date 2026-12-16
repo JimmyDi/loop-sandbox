@@ -39,14 +39,19 @@ loop-sandbox/
       app.py                    Internal HTTP routes and authentication
       files.py                  Workspace files and downloads
       commands.py               Shell execution and process cleanup
-      browser.py                Chromium state, actions, shutdown
+      browser.py                Serialized WebKitGTK subprocess requests and recovery
+      desktop_browser.py        GTK window, tab lifecycle and browser profile
+      webkit_actions.py         WebKitGTK navigation, scripts, input and screenshots
     integrations/model_agent/
       routes.py                 Optional public model endpoint
       runner.py                 Model loop, dispatch, budgets
       tools.py                  Model-facing tool schemas
   docker/
     api.Dockerfile              Controller image
-    worker.Dockerfile           Worker image with Chromium
+    worker.Dockerfile           Shared WebKitGTK worker image
+    worker-entrypoint.sh        Start Xvfb and the worker API in both images
+    desktop.Dockerfile          Add XFCE, screen capture and remote viewing
+    desktop-entrypoint.sh       Start desktop-only services on the shared display
   deploy/compose.yaml           Local deployment and health check
   specs/
     sandbox-api.json            Generated public OpenAPI contract

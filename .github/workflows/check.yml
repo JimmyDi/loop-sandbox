@@ -36,6 +36,10 @@ jobs:
             fi
             BASE_SHA=$(git rev-parse --verify "refs/remotes/origin/$DEFAULT_BRANCH^{commit}")
           fi
+          # A force-push can leave the previous tip outside all advertised refs.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASE_SHA"
+          fi
           make check-sensitive
   verify:
     runs-on: ubuntu-24.04

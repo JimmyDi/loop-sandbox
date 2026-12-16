@@ -168,6 +168,12 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Fetch missing push history before scanning rebased branches (implemented)
+
+- The check workflow fetches an unavailable previous tip by commit ID before
+  scanning the original range. A fetch failure still blocks the check.
+- Verified YAML and shell syntax and replayed the missing-base scan in a fresh clone.
+
 ### 2026-12-12: Dedicated read-only RFB stream for Echo watch mode (complete)
 
 - Start a dedicated view-only `x11vnc -viewonly` (port 5901) and `websockify`

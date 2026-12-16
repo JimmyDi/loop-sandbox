@@ -168,6 +168,14 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Local desktop artwork (implemented)
+
+- Makefile applies the optional brand layer after building the desktop base.
+  The ignored local link and LOOP_BRAND_DIR override are documented in docs/echo.md.
+  Verified both branches using an existing base, compared artwork and policy bytes,
+  and checked the mapped GTK header. A full rebuild was canceled during the uv
+  download. No artwork is committed.
+
 ### 2026-12-16: Desktop dock placement (implemented)
 
 - docker/desktop-entrypoint.sh anchors the XFCE dock without a reserved strip

@@ -33,6 +33,9 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Fixed
 
+- Local desktop builds retain the optional Loop icon when a brand directory is
+  configured. See [Desktop browser controls](docs/echo.md#desktop-browser-controls).
+
 - Keep the Echo Desktop dock centered at the bottom behind maximized windows
   after resolution changes. Minimize the browser to access the dock.
 

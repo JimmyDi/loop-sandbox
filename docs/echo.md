@@ -106,15 +106,21 @@ not restrict shell access.
 
 ### Desktop browser controls
 
-The header shows the Loop wordmark and native window controls. For authorized
-local Loop development, add the unchanged 24 px icon and its usage policy after
-building the desktop image. Set LOOP_BRAND_DIR to the brand directory containing
-png/loop-icon-24.png and BRAND-ASSETS.md. The default build omits the artwork.
-Do not distribute a branded image without the required permission.
+The header shows the Loop wordmark and native window controls. Standalone builds
+omit the artwork. For authorized local Loop development, point the ignored
+local link at the approved brand directory once. Each subsequent build adds the
+unchanged 24 px icon and its usage policy to the local image.
 
 ```sh
-docker build -f docker/desktop-brand.Dockerfile -t loop-sandbox-desktop:local "$LOOP_BRAND_DIR"
+ln -s "$LOOP_BRAND_DIR" .loop-sandbox/desktop-brand
+make desktop
 ```
+
+Use an absolute directory containing png/loop-icon-24.png and BRAND-ASSETS.md.
+You can also pass LOOP_BRAND_DIR directly to make for a single build. An explicit
+empty value disables the artwork. The base image remains unbranded. Rebuild
+existing desktop computers to use the updated image. Do not distribute a branded
+image without the required permission.
 
 The XFCE dock stays at the bottom center of the desktop behind application
 windows. A maximized browser uses the space down to the bottom edge. Minimize

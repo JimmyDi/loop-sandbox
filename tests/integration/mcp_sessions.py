@@ -14,7 +14,9 @@ from mcp.client.streamable_http import streamablehttp_client
 async def main():
     token = (
         os.getenv("DEMO_API_KEY")
-        or json.loads(Path(".loop-sandbox/credentials.json").read_text())["token"]
+        or json.loads(await asyncio.to_thread(Path(".loop-sandbox/credentials.json").read_text))[
+            "token"
+        ]
     )
     base = os.getenv("API_URL", "http://127.0.0.1:8080")
     headers = {"Authorization": "Bearer " + token}

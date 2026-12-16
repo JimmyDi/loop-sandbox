@@ -13,6 +13,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from xml.etree import ElementTree
 
 import httpx
 
@@ -24,6 +25,34 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"""<title>Fixture</title><input id=name><input type=file>
             <button onclick="document.title='Clicked'">Save</button>""")
+
+
+def check_dock(width, height):
+    def xdo(*args):
+        return subprocess.check_output(["xdotool", *args], text=True, timeout=3).strip()
+
+    def fields(*args):
+        return dict(line.split("=", 1) for line in xdo(*args).splitlines())
+
+    def wait_for_window(window):
+        for _ in range(40):
+            if fields("getmouselocation", "--shell")["WINDOW"] == window:
+                return
+            time.sleep(0.05)
+        raise AssertionError("Unexpected window at the bottom of the desktop")
+
+    browser = xdo("search", "--onlyvisible", "--name", "^Loop Sandbox Browser$")
+    panels = xdo("search", "--onlyvisible", "--class", "^xfce4-panel$").splitlines()
+    dock = next(w for w in panels if int(fields("getwindowgeometry", "--shell", w)["Y"]) > 0)
+    geometry = fields("getwindowgeometry", "--shell", dock)
+    assert int(geometry["Y"]) + int(geometry["HEIGHT"]) == height
+    assert abs(2 * int(geometry["X"]) + int(geometry["WIDTH"]) - width) <= 1
+    xdo("mousemove", str(width // 2), str(height - 1))
+    wait_for_window(browser)
+    xdo("windowminimize", browser)
+    wait_for_window(dock)
+    xdo("windowactivate", browser)
+    wait_for_window(browser)
 
 
 def check(client):
@@ -107,6 +136,60 @@ def check(client):
     run("open", url=address)
     run("evaluate", script="document.cookie='fixture=yes; Max-Age=600'")
     if desktop:
+        config = Path.home() / ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+        panel = ElementTree.parse(config)
+        plugins = {
+            node.get("name"): node.get("value")
+            for node in panel.findall("./property[@name='plugins']/property")
+        }
+        top = "./property[@name='panels']/property[@name='panel-1']"
+        active = {
+            plugins["plugin-" + item.attrib["value"]]
+            for item in panel.findall(top + "/property[@name='plugin-ids']/value")
+        }
+        assert "pager" not in active and {"clock", "tasklist"} <= active
+
+        def desktop_action(action, **params):
+            response = client.post("/echo/desktop", json={"action": action, **params})
+            response.raise_for_status()
+            return response.json()
+
+        for width, height in ((960, 1254), (1280, 800)):
+            desktop_action("resize", width=width, height=height)
+            for _ in range(40):
+                if run("evaluate", script="innerWidth")["value"] == width:
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError("WebView did not follow the virtual display")
+            check_dock(width, height)
+            image = desktop_action("screenshot")
+            assert (image["width"], image["height"]) == (width, height)
+            png = base64.b64decode(image["base64"])
+            assert (
+                int.from_bytes(png[16:20], "big") == width
+                and int.from_bytes(png[20:24], "big") == height
+            )
+            run("mouse_click", x=12, y=12)
+            assert run("evaluate", script="document.activeElement.id")["value"] == "name"
+
+        def shortcut(keys):
+            subprocess.run(["xdotool", "key", "--clearmodifiers", keys], check=True, timeout=3)
+
+        shortcut("ctrl+t")
+        assert len(run("list_tabs")["tabs"]) == 2
+        shortcut("ctrl+l")
+        subprocess.run(["xdotool", "type", "--delay", "5", address], check=True, timeout=3)
+        shortcut("Return")
+        for _ in range(40):
+            if run("inspect")["title"] == "Fixture":
+                break
+            time.sleep(0.05)
+        else:
+            raise AssertionError("Address bar navigation failed")
+        shortcut("ctrl+w")
+        assert run("list_tabs")["active"] == tab["tab_id"]
+        assert len(run("list_tabs")["tabs"]) == 1
         with socket.create_connection(("127.0.0.1", 5900), timeout=2) as rfb:
             assert rfb.recv(12).startswith(b"RFB")
     window = subprocess.check_output(

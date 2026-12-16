@@ -87,7 +87,15 @@ must wait for explicit DELETE /echo/computers/{sid}/lease/{lease_id} or expiry.
 Agent holder must equal execution_id. Pass returned lease_id with browser/desktop
 operations. Reboot and controller restart revoke all leases.
 
-Desktop actions: screenshot, click, type, keypress, scroll. The screen is 1280×800.
+Desktop actions include screenshot, click, type, keypress, scroll and resize.
+The shared display starts at 1280 × 800. To change the resolution without restarting
+the browser, send a desktop operation with arguments
+`{"action":"resize","width":960,"height":1254}`. Supply integer widths from 800 to
+1920 and heights from 480 to 1920. Only resize accepts either an agent or a human
+lease matching the execution ID. Both preview and takeover follow the new size.
+Rebuild the API and desktop images and launch an updated desktop worker to enable it.
+
+After resizing, take a new screenshot before sending input.
 Input requires the latest screenshot_id; each input consumes it. Handoff and
 browser actions invalidate it. On desktop computers the first browser operation opens a
 WebKitGTK window on the Xvfb desktop. The same tabs are available for human takeover through
@@ -95,6 +103,31 @@ noVNC. Closing the viewer leaves the browser running while the computer is activ
 The existing idle stop policy still applies. Shell can also manipulate the GUI;
 the host must coordinate shell commands with desktop ownership. The lease does
 not restrict shell access.
+
+### Desktop browser controls
+
+The header shows the Loop wordmark and native window controls. For authorized
+local Loop development, add the unchanged 24 px icon and its usage policy after
+building the desktop image. Set LOOP_BRAND_DIR to the brand directory containing
+png/loop-icon-24.png and BRAND-ASSETS.md. The default build omits the artwork.
+Do not distribute a branded image without the required permission.
+
+```sh
+docker build -f docker/desktop-brand.Dockerfile -t loop-sandbox-desktop:local "$LOOP_BRAND_DIR"
+```
+
+The XFCE dock stays at the bottom center of the desktop behind application
+windows. A maximized browser uses the space down to the bottom edge. Minimize
+it to access the dock. Rebuild existing desktop computers with the updated
+image to apply the panel settings on startup.
+
+Use the arrow buttons for history and the reload button to refresh or stop a load.
+The address field shows loading progress and a lock for a verified HTTPS connection.
+Each tab shows a title, a site icon when available and a close button. The moon or
+sun toggles the browser controls for this process. It leaves page colors unchanged.
+
+Use Ctrl+L to edit the address, Ctrl+T for a new tab, Ctrl+W to close the current
+tab and Ctrl+R to reload. The desktop toolbar is outside the page screenshot.
 
 ### Browser compatibility
 

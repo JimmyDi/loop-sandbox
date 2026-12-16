@@ -131,7 +131,10 @@ async def execute(sid, owner, body):
             if existing[0] != digest:
                 raise HTTPException(409, "Request ID conflicts with previous operation")
             return existing[1]
-        if body.name in ("desktop", "browser"):
+        if body.name == "desktop" and arguments["action"] == "resize":
+            # Resizing is the only operation also available during human takeover.
+            lease(sid, body.lease_id, body.actor.execution_id)
+        elif body.name in ("desktop", "browser"):
             lease(sid, body.lease_id, body.actor.execution_id, "agent")
         record = {
             "request_id": body.request_id,

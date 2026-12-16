@@ -185,7 +185,8 @@
               "click",
               "type",
               "keypress",
-              "scroll"
+              "scroll",
+              "resize"
             ],
             "title": "Action",
             "type": "string"
@@ -207,6 +208,19 @@
             ],
             "title": "Direction",
             "type": "string"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "maximum": 1920.0,
+                "minimum": 480.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "key": {
             "default": "Return",
@@ -231,16 +245,29 @@
             "title": "Text",
             "type": "string"
           },
+          "width": {
+            "anyOf": [
+              {
+                "maximum": 1920.0,
+                "minimum": 800.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
           "x": {
             "default": 0,
-            "exclusiveMaximum": 1280.0,
+            "exclusiveMaximum": 1920.0,
             "minimum": 0.0,
             "title": "X",
             "type": "integer"
           },
           "y": {
             "default": 0,
-            "exclusiveMaximum": 800.0,
+            "exclusiveMaximum": 1920.0,
             "minimum": 0.0,
             "title": "Y",
             "type": "integer"

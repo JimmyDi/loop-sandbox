@@ -168,6 +168,44 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-16: Desktop dock placement (implemented)
+
+- docker/desktop-entrypoint.sh anchors the XFCE dock without a reserved strip
+  and places it below applications. tests/integration/webkit.py checks bottom
+  alignment and pointer targets across resizing, minimizing and restoring.
+  Shell syntax, scoped Ruff and WebKit checks passed. Rebuild desktop workers
+  to apply the startup policy to retained profiles.
+
+### 2026-12-16: Hide the workspace switcher (implemented)
+
+- docker/desktop-entrypoint.sh omits the XFCE pager from the top panel at startup.
+  tests/integration/webkit.py checks that the clock and task list remain. Shell
+  syntax, scoped Ruff and isolated desktop WebKit checks passed. Rebuild the
+  desktop image for new workers. The live controller was left running.
+
+### 2026-12-16: Adaptive desktop display (implemented)
+
+- The current controller can resize Xvfb from its 1280 x 800 default. Resizing
+  invalidates screenshot coordinates. Verified WebKit layout, click handling and
+  live size updates on both VNC streams in isolated containers. Rebuild the API
+  and desktop images to deploy.
+
+### 2026-12-16: Desktop header alignment (implemented)
+
+- browser_controls.py and browser_style.py center the wordmark and optional icon.
+  docker/desktop-brand.Dockerfile adds authorized local assets separately.
+  Verified light and dark rendering, native minimize, restore, maximize and close
+  clicks, all make webkit modes, Ruff and architecture checks.
+
+### 2026-12-16: Desktop browser controls (implemented)
+
+- desktop_browser.py uses browser_controls.py and browser_style.py for desktop
+  navigation, tab icons, theme switching and connection state. The desktop image
+  includes Adwaita and SVG support. No browser action schema changes.
+- Rendered both themes on a synthetic page and ran make webkit in all three modes
+  using local images. tests/integration/webkit.py covers tab and address shortcuts.
+  Live HTTPS and interactive noVNC takeover were not tested.
+
 ### 2026-12-16: Keep integration file reads off the event loop and verify dependency updates (implemented)
 
 - Echo and MCP integration tests defer file reads to a thread. Refreshed both

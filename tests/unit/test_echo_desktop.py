@@ -14,6 +14,7 @@ from loop_sandbox.worker import desktop
 def test_screenshot_fences_and_input_arguments(monkeypatch):
     command = AsyncMock(return_value=b"synthetic-image")
     monkeypatch.setattr(desktop, "command", command)
+    monkeypatch.setattr(desktop, "geometry", AsyncMock(return_value=(1280, 800)))
     monkeypatch.setattr(desktop, "capture", AsyncMock(return_value=b"synthetic-image"))
     monkeypatch.setattr(desktop, "snapshot_id", None)
 
@@ -224,5 +225,39 @@ def test_worker_operation_surfaces_exception_detail(monkeypatch, tmp_path):
         )
         assert outcome["status"] == "failed"
         assert "RuntimeError: Browser page crashed" in outcome["error"]["message"]
+
+    asyncio.run(scenario())
+
+
+def test_resize_invalidates_capture_and_checks_actual_screen(monkeypatch):
+    from pydantic import ValidationError
+
+    monkeypatch.setattr(desktop, "snapshot_id", "previous")
+    monkeypatch.setattr(desktop, "resize", AsyncMock())
+    monkeypatch.setattr(desktop, "geometry", AsyncMock(return_value=(960, 1280)))
+    monkeypatch.setattr(desktop, "capture", AsyncMock(return_value=b"synthetic"))
+    command = AsyncMock()
+    monkeypatch.setattr(desktop, "command", command)
+    with pytest.raises(ValidationError):
+        DesktopAction(action="resize", width=1921, height=900)
+
+    async def scenario():
+        result = await desktop.run(DesktopAction(action="resize", width=960, height=1280))
+        assert result == {"width": 960, "height": 1280}
+        with pytest.raises(HTTPException) as stale:
+            await desktop.run(DesktopAction(action="click", screenshot_id="previous"))
+        assert stale.value.status_code == 409
+        shot = await desktop.run(DesktopAction(action="screenshot"))
+        assert (shot["width"], shot["height"]) == (960, 1280)
+        with pytest.raises(HTTPException) as outside:
+            await desktop.run(
+                DesktopAction(action="click", screenshot_id=shot["screenshot_id"], x=960)
+            )
+        assert outside.value.status_code == 422
+        command.assert_not_awaited()
+        await desktop.run(
+            DesktopAction(action="click", screenshot_id=shot["screenshot_id"], x=959, y=1279)
+        )
+        command.assert_awaited_once_with("xdotool", "mousemove", "959", "1279", "click", "1")
 
     asyncio.run(scenario())

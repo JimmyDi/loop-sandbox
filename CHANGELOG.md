@@ -15,6 +15,12 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Changed
 
+- Echo Desktop supports live resolution changes for both preview and takeover. Rebuild the API and desktop images to enable resizing.
+
+- Echo Desktop adds compact navigation, centered branding, circular window controls,
+  closable tabs with site icons, loading and HTTPS indicators, keyboard shortcuts
+  and a light/dark toolbar switch. The XFCE top panel hides the workspace switcher.
+
 - The API and worker OpenAPI schemas now document optional `ctx` and `input` fields on validation errors.
 
 - All workers now use WebKitGTK on Xvfb. Only Desktop includes XFCE and remote
@@ -26,6 +32,9 @@ User-visible changes are recorded here. Unreleased entries are not release claim
   JPEG screenshots, and page script evaluation for Loop browser integration.
 
 ### Fixed
+
+- Keep the Echo Desktop dock centered at the bottom behind maximized windows
+  after resolution changes. Minimize the browser to access the dock.
 
 - Require a human desktop lease for Echo's interactive RFB tunnel, and route
   `mode="watch"` streams to a dedicated read-only (`-viewonly`) x11vnc instance

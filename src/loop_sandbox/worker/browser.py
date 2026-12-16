@@ -41,7 +41,9 @@ async def _exchange(state, body):
             env={key: value for key, value in os.environ.items() if key != "WORKER_TOKEN"},
         )
         state.webkit = child
-    child.stdin.write(body.model_dump_json().encode() + b"\n")
+    payload = body.model_dump(mode="json")
+    payload["time_zone"] = os.getenv("TZ")
+    child.stdin.write(json.dumps(payload).encode() + b"\n")
     await child.stdin.drain()
     line = await child.stdout.readline()
     if not line:

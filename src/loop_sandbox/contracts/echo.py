@@ -50,10 +50,13 @@ class LeaseRequest(StrictModel):
 
 
 class DesktopAction(StrictModel):
-    action: Literal["screenshot", "click", "type", "keypress", "scroll"]
+    action: Literal["screenshot", "click", "type", "keypress", "scroll", "resize"]
+    theme: Literal["light", "dark"] | None = None
+    width: int | None = Field(default=None, ge=800, le=1920, strict=True)
+    height: int | None = Field(default=None, ge=480, le=1920, strict=True)
     screenshot_id: str | None = None
-    x: int = Field(default=0, ge=0, lt=1280)
-    y: int = Field(default=0, ge=0, lt=800)
+    x: int = Field(default=0, ge=0, lt=1920)
+    y: int = Field(default=0, ge=0, lt=1920)
     text: str = Field(default="", max_length=16000)
     key: str = Field(default="Return", pattern=r"^[A-Za-z0-9_+]{1,80}$")
     direction: Literal["up", "down", "left", "right"] = "down"

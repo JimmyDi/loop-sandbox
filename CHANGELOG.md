@@ -6,6 +6,9 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Added
 
+- Echo accepts an optional X-Loop-Time-Zone header for computer creation and
+  operations. Desktop clocks and newly opened pages follow the caller's time zone.
+
 - Local and CI publication checks for outgoing credentials, personal email, local
   paths and risky files, with archive and release image safeguards.
 
@@ -14,6 +17,12 @@ User-visible changes are recorded here. Unreleased entries are not release claim
   and read-only desktop previews, preserving disposable HTTP/MCP defaults.
 
 ### Changed
+
+- Echo Desktop supports live resolution changes for both preview and takeover. Viewers can also synchronize XFCE and browser toolbar colors. Rebuild the API and desktop images to enable resizing.
+
+- Echo Desktop adds compact navigation, centered branding, circular window controls,
+  closable tabs with site icons, loading and HTTPS indicators, keyboard shortcuts
+  and a light/dark toolbar switch. The XFCE top panel hides the workspace switcher.
 
 - The API and worker OpenAPI schemas now document optional `ctx` and `input` fields on validation errors.
 
@@ -26,6 +35,12 @@ User-visible changes are recorded here. Unreleased entries are not release claim
   JPEG screenshots, and page script evaluation for Loop browser integration.
 
 ### Fixed
+
+- Local desktop builds retain the optional Loop icon when a brand directory is
+  configured. See [Desktop browser controls](docs/echo.md#desktop-browser-controls).
+
+- Keep the Echo Desktop dock centered at the bottom behind maximized windows
+  after resolution changes. Minimize the browser to access the dock.
 
 - Require a human desktop lease for Echo's interactive RFB tunnel, and route
   `mode="watch"` streams to a dedicated read-only (`-viewonly`) x11vnc instance

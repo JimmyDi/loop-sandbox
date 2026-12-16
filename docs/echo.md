@@ -35,6 +35,22 @@ rejects. Failed allocation is not automatically repeated; inspect, destroy and
 create with a new request ID. Retained volumes of destroyed computers require
 explicit operator cleanup; they cannot yet be imported into a different computer.
 
+## Caller time zone
+
+On POST /echo/computers and POST /echo/computers/{sid}/operations the optional
+X-Loop-Time-Zone header accepts an IANA name such as Europe/Paris. Unknown zones
+return 422. New computers inherit the supplied zone or fall back to the service
+TZ. Rebuilds retain the creation zone. A retry with the same request ID reuses
+the previous result even if the caller has moved.
+
+On a reused computer, browser, desktop and exec operations with this header set
+the XFCE clock and the zone for subsequent worker processes. The most recent
+setting is shared until the worker restarts or another caller supplies a zone.
+Existing processes and tabs keep their original time zone. On the next browser
+open across zones, WebKit creates a new tab sharing the profile and leaves the
+previous page intact. Upgrade the API and worker images together and rebuild
+retained workers for live updates.
+
 ## Shared bindings and execution
 
 PUT /echo/computers/{sid}/bindings accepts conversation_id. Several conversations
@@ -87,7 +103,19 @@ must wait for explicit DELETE /echo/computers/{sid}/lease/{lease_id} or expiry.
 Agent holder must equal execution_id. Pass returned lease_id with browser/desktop
 operations. Reboot and controller restart revoke all leases.
 
-Desktop actions: screenshot, click, type, keypress, scroll. The screen is 1280×800.
+Desktop actions include screenshot, click, type, keypress, scroll and resize.
+The shared display starts at 1280 × 800. To change the resolution without restarting
+the browser, send a desktop operation with arguments
+`{"action":"resize","width":960,"height":1254}`. Supply integer widths from 800 to
+1920 and heights from 480 to 1920. Only resize accepts either an agent or a human
+lease matching the execution ID. Both preview and takeover follow the new size.
+Rebuild the API and desktop images and launch an updated desktop worker to enable it.
+
+The optional resize argument `theme` accepts `light` or `dark`. It changes XFCE and
+browser controls even when the resolution stays the same. The appearance is
+shared across viewers. Omitting the argument preserves the current theme.
+
+After resizing, take a new screenshot before sending input.
 Input requires the latest screenshot_id; each input consumes it. Handoff and
 browser actions invalidate it. On desktop computers the first browser operation opens a
 WebKitGTK window on the Xvfb desktop. The same tabs are available for human takeover through
@@ -95,6 +123,37 @@ noVNC. Closing the viewer leaves the browser running while the computer is activ
 The existing idle stop policy still applies. Shell can also manipulate the GUI;
 the host must coordinate shell commands with desktop ownership. The lease does
 not restrict shell access.
+
+### Desktop browser controls
+
+The header shows the Loop wordmark and native window controls. Standalone builds
+omit the artwork. For authorized local Loop development, point the ignored
+local link at the approved brand directory once. Each subsequent build adds the
+unchanged 24 px icon and its usage policy to the local image.
+
+```sh
+ln -s "$LOOP_BRAND_DIR" .loop-sandbox/desktop-brand
+make desktop
+```
+
+Use an absolute directory containing png/loop-icon-24.png and BRAND-ASSETS.md.
+You can also pass LOOP_BRAND_DIR directly to make for a single build. An explicit
+empty value disables the artwork. The base image remains unbranded. Rebuild
+existing desktop computers to use the updated image. Do not distribute a branded
+image without the required permission.
+
+The XFCE dock stays at the bottom center of the desktop behind application
+windows. A maximized browser uses the space down to the bottom edge. Minimize
+it to access the dock. Rebuild existing desktop computers with the updated
+image to apply the panel settings on startup.
+
+Use the arrow buttons for history and the reload button to refresh or stop a load.
+The address field shows loading progress and a lock for a verified HTTPS connection.
+Each tab shows a title, a site icon when available and a close button. The moon or
+sun toggles the browser controls for this process. It leaves page colors unchanged.
+
+Use Ctrl+L to edit the address, Ctrl+T for a new tab, Ctrl+W to close the current
+tab and Ctrl+R to reload. The desktop toolbar is outside the page screenshot.
 
 ### Browser compatibility
 

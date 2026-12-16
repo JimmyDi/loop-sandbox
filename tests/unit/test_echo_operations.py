@@ -198,3 +198,45 @@ def test_worker_binary_upload_and_atomic_replacement(computer):
             )
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["agent", "human"])
+def test_resize_requires_matching_desktop_lease(computer, monkeypatch, kind):
+    forward = AsyncMock(return_value=SimpleNamespace(json=lambda: {"status": "succeeded"}))
+    monkeypatch.setattr(echo_operations, "forward", forward)
+
+    async def scenario():
+        lease = await echo_operations.acquire(
+            "computer", "owner", LeaseRequest(holder="run", kind=kind)
+        )
+        body = request().model_copy(
+            update={
+                "name": "desktop",
+                "arguments": {"action": "resize", "width": 960, "height": 1254},
+            }
+        )
+        with pytest.raises(HTTPException) as missing:
+            await echo_operations.execute("computer", "owner", body)
+        assert missing.value.status_code == 409
+        body.lease_id = lease["lease_id"]
+        if kind == "human":
+            with pytest.raises(HTTPException) as blocked:
+                await echo_operations.execute(
+                    "computer",
+                    "owner",
+                    body.model_copy(update={"arguments": {"action": "screenshot"}}),
+                )
+            assert blocked.value.status_code == 403
+        result = await echo_operations.execute("computer", "owner", body)
+        assert result["status"] == "succeeded"
+
+    asyncio.run(scenario())
+
+
+def test_zone_follows_operation_without_changing_replay(computer, monkeypatch):
+    forward = AsyncMock(return_value=SimpleNamespace(json=lambda: {"status": "succeeded"}))
+    monkeypatch.setattr(echo_operations, "forward", forward)
+    for zone in ["Europe/Paris", "UTC"]:
+        asyncio.run(echo_operations.execute("computer", "owner", request(), zone))
+    assert forward.await_count == 1
+    assert forward.await_args.kwargs["json"]["time_zone"] == "Europe/Paris"

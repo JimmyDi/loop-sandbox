@@ -168,6 +168,31 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-18: Browser interaction checks (implemented)
+
+- Worker webkit_actions.py rechecks tab, address and target before desktop
+  input, rejects covered controls and verifies field edits. Integration
+  webkit.py exercises stale pointers and fields removed during editing.
+- Validation passed with 63 unit tests, architecture and contract checks,
+  and isolated WebKit checks for disposable, persistent and desktop workers.
+  Incremental images reused installed dependencies. A clean dependency build
+  and third-party website behavior remain unverified.
+
+### 2026-12-17: Desktop responsiveness (implemented)
+
+- Worker browser.py and webkit_actions.py separate process startup, readable
+  navigation and process deadlines. Ignore previous-load cancellation before a
+  new start. Check the active tab before evaluate. DesktopBrowser uses standard
+  UUID strings and permits WebKit defaults when a render device is available.
+- Worker display_size.py spaces successive changes. Desktop startup tunes the
+  watch listener. Server main.py and desktop_stream.py pool viewer asset requests
+  and bound the worker WebSocket queue. Rebuild API, worker and Desktop images
+  and retained computers. No profile migration required.
+- make check passed (63 unit tests). Isolated WebKit checks passed with updated
+  sources mounted over local images for disposable, persistent and desktop
+  workers, including slow resources, a stalled navigation, tab retention, resize,
+  restart and time zone persistence. No production frame rate measurements.
+
 ### 2026-12-16: Desktop theme (implemented)
 
 - DesktopAction accepts a light or dark theme during resize. The desktop image

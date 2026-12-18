@@ -29,10 +29,18 @@ async def geometry() -> tuple[int, int]:
     return int(width), int(height)
 
 
+next_resize = 0.0
+
+
 async def resize(width: int, height: int):
+    global next_resize
     previous = await geometry()
     if previous == (width, height):
         return
+    # Space successive changes without delaying unrelated browser actions.
+    loop = asyncio.get_running_loop()
+    if next_resize > loop.time():
+        await asyncio.sleep(next_resize - loop.time())
     mode = f"loop-{width}x{height}"
     # Xvfb has one virtual output and accepts synthetic 60 Hz timings.
     timings = (
@@ -63,7 +71,7 @@ async def resize(width: int, height: int):
         await remove_mode(f"loop-{previous[0]}x{previous[1]}")
     # Idle VNC listeners poll X11 less frequently. Let them finish reallocating
     # the framebuffer before a queued resize can change its dimensions again.
-    await asyncio.sleep(0.65)
+    next_resize = loop.time() + 0.65
 
 
 async def remove_mode(mode):

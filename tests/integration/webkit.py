@@ -20,9 +20,18 @@ import httpx
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/stall":
+            time.sleep(25)
+            return
+        if self.path == "/slow-image":
+            time.sleep(6)
+            return
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
+        if self.path == "/slow-page":
+            self.wfile.write(b"<title>Ready</title><img src='/slow-image'>")
+            return
         self.wfile.write(b"""<title>Fixture</title><input id=name><input type=file>
             <button onclick="document.title='Clicked'">Save</button>""")
 
@@ -93,7 +102,35 @@ def check(client):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Page)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
+    before = time.monotonic()
+    assert run("open", url=address + "/slow-page")["title"] == "Ready"
+    assert time.monotonic() - before < 5
     tab = run("open", url=address)
+    mismatch = client.post(
+        "/browser", json={"action": "evaluate", "tab_id": "other", "script": "1"}
+    )
+    assert mismatch.status_code == 409
+    for extra in ({"url": address + "/stale"}, {"tab_id": "other"}):
+        stale = client.post("/browser", json={"action": "mouse_click", "x": 12, "y": 12, **extra})
+        assert stale.status_code == 409
+    run(
+        "evaluate",
+        script="document.querySelector('input').onfocus=()=>document.querySelector('input').remove(); true",
+    )
+    removed = client.post(
+        "/browser", json={"action": "fill", "selector": "input", "text": "blocked"}
+    )
+    assert removed.status_code >= 400
+    run("reload")
+    if desktop:
+        stalled = client.post(
+            "/browser", json={"action": "open", "new_tab": True, "url": address + "/stall"}
+        )
+        assert stalled.status_code == 504, stalled.text[:200]
+        tabs = run("list_tabs")
+        assert tab["tab_id"] in {item["id"] for item in tabs["tabs"]}
+        run("close_tab", tab_id=tabs["active"])
+        run("select_tab", tab_id=tab["tab_id"])
     assert tab["title"] == "Fixture" and "Save" in tab["text"]
     if len(sys.argv) > 1:
         script = Path(sys.argv[1]).read_text()
@@ -155,8 +192,8 @@ def check(client):
             return response.json()
 
         for width, height, theme in (
-            (960, 1254, "dark"),
-            (960, 1254, "light"),
+            (800, 1045, "dark"),
+            (800, 1045, "light"),
             (1280, 800, "dark"),
         ):
             desktop_action("resize", width=width, height=height, theme=theme)

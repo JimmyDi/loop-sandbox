@@ -32,8 +32,9 @@ async def asset(sid: str, path: str, request: Request):
     ):
         raise HTTPException(404, "Desktop asset not found")
     host = urlparse(data["url"]).hostname
-    async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
-        result = await client.get(f"http://{host}:6080/{path}")
+    # Reuse connections without merging cookies across worker requests.
+    client = request.app.state.desktop_assets
+    result = await client.send(httpx.Request("GET", f"http://{host}:6080/{path}"))
     return Response(
         result.content,
         status_code=result.status_code,
@@ -171,7 +172,11 @@ async def stream(websocket: WebSocket, sid: str):
         port = 6081 if is_watch else 6080
 
         async with connect(
-            f"ws://{host}:{port}/websockify", subprotocols=["binary"], max_size=4 * 1024 * 1024
+            f"ws://{host}:{port}/websockify",
+            subprotocols=["binary"],
+            max_size=4 * 1024 * 1024,
+            compression=None,
+            max_queue=4,
         ) as worker:
 
             async def to_worker():

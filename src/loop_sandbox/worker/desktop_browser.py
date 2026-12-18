@@ -77,10 +77,11 @@ class DesktopBrowser:
             if parent
             else WebKit2.WebView.new_with_context(self.context)
         )
-        view.get_settings().set_hardware_acceleration_policy(
-            WebKit2.HardwareAccelerationPolicy.NEVER
-        )
-        view.tab_id = uuid.uuid4().hex
+        if not any(Path("/dev/dri").glob("renderD*")):
+            view.get_settings().set_hardware_acceleration_policy(
+                WebKit2.HardwareAccelerationPolicy.NEVER
+            )
+        view.tab_id = str(uuid.uuid4())
         self.tabs[view.tab_id] = view
         label = self.controls.tab(view) if self.controls else None
         view.connect("create", lambda v, action: self.add(v))

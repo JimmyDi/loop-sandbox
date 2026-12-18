@@ -4,6 +4,7 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import Depends, FastAPI
 
 from loop_sandbox.integrations.mcp.app import app as mcp_app
@@ -37,7 +38,9 @@ async def application_lifespan(app):
 
         echo_task = asyncio.create_task(echo_reaper())
         try:
-            yield
+            async with httpx.AsyncClient(timeout=10, trust_env=False) as assets:
+                app.state.desktop_assets = assets
+                yield
         finally:
             echo_task.cancel()
             await asyncio.gather(echo_task, return_exceptions=True)

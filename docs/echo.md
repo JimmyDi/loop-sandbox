@@ -13,6 +13,8 @@ workflow. Use one API worker and retain the controller data volume.
 
 ## Lifecycle
 
+After upgrading the worker and desktop images, stop and rebuild an existing computer to apply input checks. A restart alone keeps its old image. When a tab, address or control changes during an interaction, inspect the current page and verify the outcome before deciding what to do next. An edit error can occur after a field changed.
+
 | HTTP operation | Behavior |
 |---|---|
 | POST /echo/computers | Body: request_id, desktop (default true), idle_seconds (60–86400, default 900) |
@@ -171,7 +173,12 @@ the active WebView. Use synchronous expressions returning JSON-compatible values
 for `evaluate` and CSS selectors for `click` and `fill`. Playwright-specific selector
 syntax is unavailable. Screenshots capture the visible web page. Mouse coordinates
 are relative to that page. The worker maps them to desktop input with xdotool.
-A crashed or timed-out browser process can lose its tabs. The next operation starts
+Open and reload return once the committed document is readable, even while
+images are loading. A navigation deadline returns an error and keeps the tabs
+available for inspection. An optional tab_id on evaluate checks the active tab
+before running the script. Desktop resize pacing applies between consecutive
+mode changes. Read-only viewing uses a slower polling interval than takeover.
+A crashed or unresponsive browser process can lose its tabs. The next operation starts
 a fresh window without automatically replaying interrupted actions. The browser
 works without a connected viewer in both modes.
 

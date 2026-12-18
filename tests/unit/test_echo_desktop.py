@@ -11,6 +11,27 @@ from loop_sandbox.server.main import app
 from loop_sandbox.worker import desktop
 
 
+def test_only_consecutive_screen_changes_wait_for_vnc(monkeypatch):
+    from loop_sandbox.worker import display_size
+
+    sleep = AsyncMock()
+    monkeypatch.setattr(display_size, "next_resize", 0)
+    monkeypatch.setattr(display_size, "command", AsyncMock())
+    a, b = (1280, 800), (800, 1000)
+    monkeypatch.setattr(display_size, "geometry", AsyncMock(side_effect=[a, b, b, b, a]))
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+
+    async def scenario():
+        await display_size.resize(*b)
+        await display_size.resize(*b)
+        sleep.assert_not_awaited()
+        await display_size.resize(*a)
+        sleep.assert_awaited_once()
+        assert 0 < sleep.await_args.args[0] <= 0.65
+
+    asyncio.run(scenario())
+
+
 def test_screenshot_fences_and_input_arguments(monkeypatch):
     command = AsyncMock(return_value=b"synthetic-image")
     monkeypatch.setattr(desktop, "command", command)
@@ -63,7 +84,21 @@ def test_desktop_asset_and_preview_allow_local_auth_bypass(monkeypatch):
     monkeypatch.setattr(
         desktop_stream, "forward", AsyncMock(return_value=SimpleNamespace(content=b"png-bytes"))
     )
+    assets = SimpleNamespace(
+        send=AsyncMock(
+            return_value=SimpleNamespace(
+                content=b"fixture",
+                status_code=200,
+                headers={"content-type": "application/javascript"},
+            )
+        )
+    )
+    monkeypatch.setattr(app.state, "desktop_assets", assets, raising=False)
     client = TestClient(app)
+    for name in ("rfb", "display"):
+        response = client.get(f"/echo/computers/computer/desktop/core/{name}.js")
+        assert response.content == b"fixture"
+    assert assets.send.await_count == 2
     res = client.get("/echo/computers/computer/preview")
     assert res.status_code == 200
     assert res.content == b"png-bytes"
@@ -187,6 +222,7 @@ def test_watch_mode_connects_to_read_only_rfb_port_without_lease(monkeypatch):
 
     @asynccontextmanager
     async def fake_connect(uri, **kwargs):
+        assert kwargs["compression"] is None and kwargs["max_queue"] == 4
         captured["uri"] = uri
         yield FakeWorker()
 

@@ -168,7 +168,7 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
-### 2026-12-18: Sync non-major dependencies (in progress)
+### 2026-12-18: Sync non-major dependencies (implemented; CI pending)
 
 - Retain FastAPI 0.168.3, Uvicorn 0.58.0 and Ruff 0.17.8 in pyproject.toml and uv.lock.
 - Lock validation, make check (63 tests) and packaging passed. Integration awaits CI.

@@ -158,3 +158,26 @@ def test_destroy_failed_allocation_passes_delete_files_to_runtime(environment, m
         assert result["files_deleted"] and deleted == [True]
 
     asyncio.run(scenario())
+
+
+def test_caller_zone_is_validated_and_create_retries_reuse_computer(environment, monkeypatch):
+    from loop_sandbox.server.routes.echo import caller_zone
+
+    assert caller_zone(None) is None
+    assert caller_zone("Asia/Tokyo") == "Asia/Tokyo"
+    for invalid in ("../UTC", "Not/AZone", "", "/etc/localtime"):
+        with pytest.raises(HTTPException) as error:
+            caller_zone(invalid)
+        assert error.value.status_code == 422
+    zones = []
+    provision = lifecycle.provision
+
+    def record(*args, **kwargs):
+        zones.append(kwargs["time_zone"])
+        return provision(*args, **kwargs)
+
+    monkeypatch.setattr(lifecycle, "provision", record)
+    body = EchoCreate(request_id="zone-check")
+    first = asyncio.run(lifecycle.create("owner", body, "Asia/Tokyo"))
+    assert asyncio.run(lifecycle.create("owner", body, "UTC")) == first
+    assert zones == ["Asia/Tokyo"]

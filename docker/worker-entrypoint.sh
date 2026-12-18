@@ -1,7 +1,9 @@
 #!/bin/sh
 set -eu
 mkdir -p "$HOME/.config" "$HOME/.local/share"
-Xvfb :99 -screen 0 1280x800x24 -nolisten tcp &
+geometry=1280x800
+if [ "${ECHO_DESKTOP:-0}" = 1 ]; then geometry=1920x1920; fi
+Xvfb :99 -screen 0 "${geometry}x24" -nolisten tcp -noreset &
 xpid=$!
 upid=""
 shutdown() {

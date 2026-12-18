@@ -41,7 +41,7 @@ async def ready(sid):
                 await asyncio.sleep(0.5)
 
 
-async def create(owner, body):
+async def create(owner, body, zone=None):
     digest = hashlib.sha256(json.dumps(body.model_dump(), sort_keys=True).encode()).hexdigest()
     async with lock:
         with echo_store.database() as db:
@@ -60,6 +60,7 @@ async def create(owner, body):
             "state": "creating",
             "generation": 1,
             "desktop": body.desktop,
+            "time_zone": zone,
             "idle_seconds": body.idle_seconds,
             "last_used": time.time(),
             "token": secrets.token_urlsafe(32),
@@ -73,7 +74,12 @@ async def create(owner, body):
         try:
             allocation = asyncio.create_task(
                 asyncio.to_thread(
-                    provision, sid, data["token"], persistent=True, desktop=body.desktop
+                    provision,
+                    sid,
+                    data["token"],
+                    persistent=True,
+                    desktop=body.desktop,
+                    time_zone=zone,
                 )
             )
             try:
@@ -202,6 +208,7 @@ async def rebuild(sid, owner):
                 persistent=True,
                 desktop=data["desktop"],
                 retain_volumes=True,
+                time_zone=data.get("time_zone"),
             )
         )
         try:

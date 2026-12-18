@@ -18,6 +18,7 @@ from loop_sandbox.worker.webkit_actions import ActionError, perform  # noqa: E40
 class DesktopBrowser:
     def __init__(self):
         desktop = os.getenv("ECHO_DESKTOP") == "1"
+        self.zone = os.getenv("TZ")
         self.context = self.create_context()
         self.window = Gtk.Window(title="Loop Sandbox Browser")
         self.window.connect("destroy", lambda *_: Gtk.main_quit())
@@ -26,31 +27,15 @@ class DesktopBrowser:
         else:
             self.window.set_decorated(False)
             self.window.set_default_size(1280, 800)
-        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.window.add(layout)
-        bar = Gtk.Box(spacing=4)
-        layout.pack_start(bar, False, False, 2)
         self.tabs = {}
-        self.book = Gtk.Notebook(scrollable=True, show_tabs=desktop, show_border=desktop)
-        bar.set_no_show_all(not desktop)
-        layout.pack_start(self.book, True, True, 0)
-        self.address = Gtk.Entry(placeholder_text="Enter a web address")
-        self.address.connect("activate", self.navigate)
-        for label, method in (("Back", "go_back"), ("Forward", "go_forward"), ("Reload", "reload")):
-            button = Gtk.Button(label=label)
-            button.connect("clicked", self.history, method)
-            bar.pack_start(button, False, False, 0)
-        bar.pack_start(self.address, True, True, 0)
-        for label, callback in (
-            ("New tab", lambda _: self.add()),
-            ("Close tab", lambda _: self.remove(self.active)),
-        ):
-            button = Gtk.Button(label=label)
-            button.connect("clicked", callback)
-            bar.pack_start(button, False, False, 0)
-        self.book.connect(
-            "switch-page", lambda _, view, index: self.address.set_text(view.get_uri() or "")
-        )
+        self.book = Gtk.Notebook(scrollable=True, show_tabs=desktop, show_border=False)
+        self.window.add(self.book)
+        self.controls = None
+        if desktop:
+            from loop_sandbox.worker.browser_controls import BrowserControls
+
+            self.context.set_favicon_database_directory(None)
+            self.controls = BrowserControls(self)
         self.add()
         if desktop:
             self.window.maximize()
@@ -71,20 +56,20 @@ class DesktopBrowser:
         )
         return context
 
+    def sync_zone(self, zone):
+        if not zone or zone == self.zone:
+            return
+        # WebKit fixes the time zone at context creation. Keep live views intact.
+        self.context = WebKit2.WebContext(
+            website_data_manager=self.context.get_website_data_manager(), time_zone_override=zone
+        )
+        if self.controls:
+            self.context.set_favicon_database_directory(None)
+        self.zone = zone
+
     @property
     def active(self):
         return self.book.get_nth_page(self.book.get_current_page())
-
-    def history(self, button, method):
-        if self.active:
-            getattr(self.active, method)()
-
-    def navigate(self, entry):
-        uri = entry.get_text().strip()
-        if uri and "://" not in uri:
-            uri = "https://" + uri
-        if uri.startswith(("http://", "https://")):
-            (self.active or self.add()).load_uri(uri)
 
     def add(self, parent=None):
         view = (
@@ -92,16 +77,13 @@ class DesktopBrowser:
             if parent
             else WebKit2.WebView.new_with_context(self.context)
         )
-        view.get_settings().set_hardware_acceleration_policy(
-            WebKit2.HardwareAccelerationPolicy.NEVER
-        )
-        view.tab_id = uuid.uuid4().hex
+        if not any(Path("/dev/dri").glob("renderD*")):
+            view.get_settings().set_hardware_acceleration_policy(
+                WebKit2.HardwareAccelerationPolicy.NEVER
+            )
+        view.tab_id = str(uuid.uuid4())
         self.tabs[view.tab_id] = view
-        label = Gtk.Label(label="New tab")
-        view.connect(
-            "notify::title", lambda v, _: label.set_text((v.get_title() or "New tab")[:28])
-        )
-        view.connect("notify::uri", self.sync_address)
+        label = self.controls.tab(view) if self.controls else None
         view.connect("create", lambda v, action: self.add(v))
         view.connect("close", self.remove)
         view.connect("permission-request", self.deny_permission)
@@ -109,10 +91,6 @@ class DesktopBrowser:
         index = self.book.append_page(view, label)
         self.book.set_current_page(index)
         return view
-
-    def sync_address(self, view, param):
-        if view == self.active:
-            self.address.set_text(view.get_uri() or "")
 
     def deny_permission(self, view, request):
         request.deny()
@@ -122,15 +100,17 @@ class DesktopBrowser:
         if view and self.tabs.pop(view.tab_id, None):
             self.book.remove_page(self.book.page_num(view))
             view.destroy()
-            if not self.tabs:
-                self.address.set_text("")
+            if not self.tabs and self.controls:
+                self.controls.sync(None)
 
 
 def serve(browser, output):
     # Blocking pipe reads stay off the GTK thread. The worker serializes requests.
     def dispatch(line):
         try:
-            reply = {"result": perform(browser, json.loads(line))}
+            body = json.loads(line)
+            browser.sync_zone(body.pop("time_zone", None))
+            reply = {"result": perform(browser, body)}
         except ActionError as error:
             reply = {"error": str(error), "status": error.status}
         except Exception as error:

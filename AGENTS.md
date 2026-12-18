@@ -168,6 +168,106 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-18: Sync Python images (in progress)
+
+- Keep the three Python 3.15 Docker bases and the current main dependency pins.
+- Lock validation, make check (63 tests) and packaging passed. Image builds await CI.
+
+### 2026-12-18: Browser interaction checks (implemented)
+
+- Worker webkit_actions.py rechecks tab, address and target before desktop
+  input, rejects covered controls and verifies field edits. Integration
+  webkit.py exercises stale pointers and fields removed during editing.
+- Validation passed with 63 unit tests, architecture and contract checks,
+  and isolated WebKit checks for disposable, persistent and desktop workers.
+  Incremental images reused installed dependencies. A clean dependency build
+  and third-party website behavior remain unverified.
+
+### 2026-12-17: Desktop responsiveness (implemented)
+
+- Worker browser.py and webkit_actions.py separate process startup, readable
+  navigation and process deadlines. Ignore previous-load cancellation before a
+  new start. Check the active tab before evaluate. DesktopBrowser uses standard
+  UUID strings and permits WebKit defaults when a render device is available.
+- Worker display_size.py spaces successive changes. Desktop startup tunes the
+  watch listener. Server main.py and desktop_stream.py pool viewer asset requests
+  and bound the worker WebSocket queue. Rebuild API, worker and Desktop images
+  and retained computers. No profile migration required.
+- make check passed (63 unit tests). Isolated WebKit checks passed with updated
+  sources mounted over local images for disposable, persistent and desktop
+  workers, including slow resources, a stalled navigation, tab retention, resize,
+  restart and time zone persistence. No production frame rate measurements.
+
+### 2026-12-16: Desktop theme (implemented)
+
+- DesktopAction accepts a light or dark theme during resize. The desktop image
+  registers GTK's dark stylesheet, worker/desktop.py updates XFCE and browser
+  controls follow GTK theme notifications. Rebuild the API and desktop images.
+- Scoped unit checks, schemas, Ruff and isolated WebKit tests passed. Verified
+  live panel and toolbar colors at fixed and changing resolutions and across
+  control handoff.
+
+### 2026-12-16: Caller time zone (implemented)
+
+- Echo routes validate the optional X-Loop-Time-Zone header. Provisioning applies
+  TZ and worker operations synchronize XFCE and WebKit contexts for new pages.
+  Live pages keep their zone. Upgrade controller and worker images together.
+- Scoped tests, schema checks, Ruff, architecture and isolated WebKit checks
+  passed. Verified clock changes and profile retention across time zones.
+
+### 2026-12-16: Local desktop artwork (implemented)
+
+- Makefile applies the optional brand layer after building the desktop base.
+  The ignored local link and LOOP_BRAND_DIR override are documented in docs/echo.md.
+  Verified both branches using an existing base, compared artwork and policy bytes,
+  and checked the mapped GTK header. A full rebuild was canceled during the uv
+  download. No artwork is committed.
+
+### 2026-12-16: Desktop dock placement (implemented)
+
+- docker/desktop-entrypoint.sh anchors the XFCE dock without a reserved strip
+  and places it below applications. tests/integration/webkit.py checks bottom
+  alignment and pointer targets across resizing, minimizing and restoring.
+  Shell syntax, scoped Ruff and WebKit checks passed. Rebuild desktop workers
+  to apply the startup policy to retained profiles.
+
+### 2026-12-16: Hide the workspace switcher (implemented)
+
+- docker/desktop-entrypoint.sh omits the XFCE pager from the top panel at startup.
+  tests/integration/webkit.py checks that the clock and task list remain. Shell
+  syntax, scoped Ruff and isolated desktop WebKit checks passed. Rebuild the
+  desktop image for new workers. The live controller was left running.
+
+### 2026-12-16: Adaptive desktop display (implemented)
+
+- The current controller can resize Xvfb from its 1280 x 800 default. Resizing
+  invalidates screenshot coordinates. Verified WebKit layout, click handling and
+  live size updates on both VNC streams in isolated containers. Rebuild the API
+  and desktop images to deploy.
+
+### 2026-12-16: Desktop header alignment (implemented)
+
+- browser_controls.py and browser_style.py center the wordmark and optional icon.
+  docker/desktop-brand.Dockerfile adds authorized local assets separately.
+  Verified light and dark rendering, native minimize, restore, maximize and close
+  clicks, all make webkit modes, Ruff and architecture checks.
+
+### 2026-12-16: Desktop browser controls (implemented)
+
+- desktop_browser.py uses browser_controls.py and browser_style.py for desktop
+  navigation, tab icons, theme switching and connection state. The desktop image
+  includes Adwaita and SVG support. No browser action schema changes.
+- Rendered both themes on a synthetic page and ran make webkit in all three modes
+  using local images. tests/integration/webkit.py covers tab and address shortcuts.
+  Live HTTPS and interactive noVNC takeover were not tested.
+
+### 2026-12-16: Keep integration file reads off the event loop and verify dependency updates (implemented)
+
+- Echo and MCP integration tests defer file reads to a thread. Refreshed both
+  OpenAPI snapshots for optional validation error fields.
+- Ruff, 56 unit tests, architecture, schemas, content and package checks passed.
+  Live integration runs in CI.
+
 ### 2026-12-16: Use a Pydantic core wheel compatible with Python 3.15 images (implemented)
 
 - Updated pyproject.toml and uv.lock to use Pydantic 2.14.4 with Python 3.15 wheels.

@@ -41,7 +41,9 @@ async def _exchange(state, body):
             env={key: value for key, value in os.environ.items() if key != "WORKER_TOKEN"},
         )
         state.webkit = child
-    child.stdin.write(body.model_dump_json().encode() + b"\n")
+    payload = body.model_dump(mode="json")
+    payload["time_zone"] = os.getenv("TZ")
+    child.stdin.write(json.dumps(payload).encode() + b"\n")
     await child.stdin.drain()
     line = await child.stdout.readline()
     if not line:
@@ -54,7 +56,9 @@ async def run_browser(state, body: BrowserAction):
         minimum = {"open": 20000, "reload": 15000}.get(body.action, 0)
         timeout = max(body.timeout_ms or 10000, minimum) / 1000
         try:
-            async with asyncio.timeout(timeout + 2):
+            child = getattr(state, "webkit", None)
+            startup = 5 if child is None or child.returncode is not None else 0
+            async with asyncio.timeout(timeout + 2 + startup):
                 reply = await _exchange(state, body)
         except asyncio.CancelledError:
             await close_browser(state)

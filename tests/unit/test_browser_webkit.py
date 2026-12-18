@@ -63,6 +63,32 @@ def test_browser_reuses_process_and_preserves_action_errors(monkeypatch):
     assert "WORKER_TOKEN" not in launch.call_args.kwargs["env"]
 
 
+def test_navigation_timeout_preserves_existing_tabs(monkeypatch):
+    child = Mock(returncode=None)
+    state = SimpleNamespace(webkit=child)
+    exchange = AsyncMock(
+        side_effect=[
+            {"status": 504, "error": "WebKit navigation timed out"},
+            {"result": {"active": "original"}},
+        ]
+    )
+    monkeypatch.setattr(backend, "_exchange", exchange)
+
+    async def scenario():
+        with pytest.raises(HTTPException) as error:
+            await backend.run_browser(
+                state, BrowserAction(action="open", url="https://example.test")
+            )
+        assert error.value.status_code == 504
+        assert (await backend.run_browser(state, BrowserAction(action="list_tabs")))[
+            "active"
+        ] == "original"
+
+    asyncio.run(scenario())
+    assert state.webkit is child
+    assert exchange.await_count == 2
+
+
 @pytest.mark.parametrize("error", [TimeoutError, BrokenPipeError, asyncio.CancelledError])
 def test_interrupted_action_discards_process_without_replaying(monkeypatch, error):
     state = SimpleNamespace(webkit=Mock(returncode=None))

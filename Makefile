@@ -1,4 +1,7 @@
-.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down desktop echo webkit
+.PHONY: setup install check check-sensitive check-docker-context specs package build up smoke mcp rotation integration lifecycle agent down desktop desktop-base echo webkit
+
+LOOP_BRAND_DIR ?= $(wildcard .loop-sandbox/desktop-brand)
+export LOOP_BRAND_DIR
 
 COMPOSE = docker compose --env-file .env -f deploy/compose.yaml
 setup:
@@ -25,9 +28,17 @@ package:
 build:
 	docker build -f docker/worker.Dockerfile -t loop-sandbox-worker:local .
 	$(COMPOSE) build
-desktop:
+desktop-base:
 	docker build -f docker/worker.Dockerfile -t loop-sandbox-worker:local .
-	docker build -f docker/desktop.Dockerfile -t loop-sandbox-desktop:local .
+	docker build -f docker/desktop.Dockerfile -t loop-sandbox-desktop:base .
+desktop: desktop-base
+	@if [ -n "$$LOOP_BRAND_DIR" ]; then \
+		docker build -f docker/desktop-brand.Dockerfile \
+			--build-arg DESKTOP_BASE=loop-sandbox-desktop:base \
+			-t loop-sandbox-desktop:local "$$LOOP_BRAND_DIR"; \
+	else \
+		docker tag loop-sandbox-desktop:base loop-sandbox-desktop:local; \
+	fi
 webkit:
 	sh scripts/check_webkit.sh
 up:

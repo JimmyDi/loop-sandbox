@@ -1,6 +1,8 @@
 """Explicit persistent-computer API; no implicit Agent or conversation permissions."""
 
-from fastapi import APIRouter, Depends, Response
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
 from loop_sandbox.contracts.echo import EchoBinding, EchoCreate, EchoOperation, LeaseRequest
 from loop_sandbox.server import echo_lifecycle, echo_operations, echo_store
@@ -10,9 +12,20 @@ from loop_sandbox.server.client import forward
 router = APIRouter(prefix="/echo")
 
 
+def caller_zone(x_loop_time_zone: str | None = Header(default=None, max_length=128)):
+    if x_loop_time_zone is not None:
+        try:
+            ZoneInfo(x_loop_time_zone)
+        except (ValueError, ZoneInfoNotFoundError, OSError):
+            raise HTTPException(422, "Invalid IANA time zone") from None
+    return x_loop_time_zone
+
+
 @router.post("/computers")
-async def create(body: EchoCreate, owner: str = Depends(authorize)):
-    return await echo_lifecycle.create(owner, body)
+async def create(
+    body: EchoCreate, owner: str = Depends(authorize), zone: str | None = Depends(caller_zone)
+):
+    return await echo_lifecycle.create(owner, body, zone)
 
 
 @router.get("/computers")
@@ -71,8 +84,13 @@ def unbind(sid: str, conversation_id: str, owner: str = Depends(authorize)):
 
 
 @router.post("/computers/{sid}/operations")
-async def execute(sid: str, body: EchoOperation, owner: str = Depends(authorize)):
-    return await echo_operations.execute(sid, owner, body)
+async def execute(
+    sid: str,
+    body: EchoOperation,
+    owner: str = Depends(authorize),
+    zone: str | None = Depends(caller_zone),
+):
+    return await echo_operations.execute(sid, owner, body, zone)
 
 
 @router.get("/computers/{sid}/operations/{request_id}")

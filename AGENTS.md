@@ -173,6 +173,11 @@ Newest first. Include date, status, behavior, files, verification, remaining gap
 - Retain FastAPI 0.168.3, Uvicorn 0.58.0 and Ruff 0.17.8 in pyproject.toml and uv.lock.
 - Lock validation, make check (63 tests) and packaging passed. Integration awaits CI.
 
+### 2026-12-18: Sync Python images (implemented; CI pending)
+
+- Keep the three Python 3.15 Docker bases and the current main dependency pins.
+- Lock validation, make check (63 tests) and packaging passed. Image builds await CI.
+
 ### 2026-12-18: Sync uv workflows (implemented; CI pending)
 
 - Preserve uv 0.13.15 and the push history check across both workflow updates.
@@ -272,6 +277,12 @@ Newest first. Include date, status, behavior, files, verification, remaining gap
   OpenAPI snapshots for optional validation error fields.
 - Ruff, 56 unit tests, architecture, schemas, content and package checks passed.
   Live integration runs in CI.
+
+### 2026-12-16: Use a Pydantic core wheel compatible with Python 3.15 images (implemented)
+
+- Updated pyproject.toml and uv.lock to use Pydantic 2.14.4 with Python 3.15 wheels.
+- Offline checks (56 tests), packaging and Linux AMD64/ARM64 dependency resolution
+  passed. Docker Hub was unreachable locally. CI covers the image builds.
 
 ### 2026-12-16: Fetch missing push history before scanning rebased branches (implemented)
 

@@ -168,7 +168,7 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
-### 2026-12-18: Sync Python images (in progress)
+### 2026-12-18: Sync Python images (implemented; CI pending)
 
 - Keep the three Python 3.15 Docker bases and the current main dependency pins.
 - Lock validation, make check (63 tests) and packaging passed. Image builds await CI.

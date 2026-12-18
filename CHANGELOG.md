@@ -18,6 +18,8 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Changed
 
+- API and worker images use Python 3.15 with compatible Pydantic wheels.
+
 - Echo Desktop supports live resolution changes for both preview and takeover. Viewers can also synchronize XFCE and browser toolbar colors. Rebuild the API and desktop images to enable resizing.
 
 - Echo Desktop adds compact navigation, centered branding, circular window controls,

@@ -168,6 +168,11 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-18: Sync uv workflows (implemented; CI pending)
+
+- Preserve uv 0.13.15 and the push history check across both workflow updates.
+- Workflow YAML and make check passed (63 tests). Hosted workflow runs remain pending.
+
 ### 2026-12-18: Browser interaction checks (implemented)
 
 - Worker webkit_actions.py rechecks tab, address and target before desktop
@@ -262,6 +267,12 @@ Newest first. Include date, status, behavior, files, verification, remaining gap
   OpenAPI snapshots for optional validation error fields.
 - Ruff, 56 unit tests, architecture, schemas, content and package checks passed.
   Live integration runs in CI.
+
+### 2026-12-16: Fetch missing push history before scanning rebased branches (implemented)
+
+- The check workflow fetches an unavailable previous tip by commit ID before
+  scanning the original range. A fetch failure still blocks the check.
+- Verified YAML and shell syntax and replayed the missing-base scan in a fresh clone.
 
 ### 2026-12-16: Shared WebKitGTK worker (implemented)
 

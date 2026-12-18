@@ -168,7 +168,7 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
-### 2026-12-18: Sync uv workflows (in progress)
+### 2026-12-18: Sync uv workflows (implemented; CI pending)
 
 - Preserve uv 0.13.15 and the push history check across both workflow updates.
 - Workflow YAML and make check passed (63 tests). Hosted workflow runs remain pending.

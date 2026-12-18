@@ -36,6 +36,13 @@ User-visible changes are recorded here. Unreleased entries are not release claim
 
 ### Fixed
 
+- WebKit checks the active tab and address before desktop pointer input and screenshots. It rejects changed or obstructed targets and checks field edits. Rebuild existing computers to apply the worker update.
+
+- WebKit opens readable pages without waiting for slow images and preserves
+  tabs on navigation timeouts. Echo Desktop reuses viewer asset connections,
+  reduces read-only streaming overhead and only delays consecutive resizes.
+  Rebuild the API and worker images, including Desktop, to apply these changes.
+
 - Local desktop builds retain the optional Loop icon when a brand directory is
   configured. See [Desktop browser controls](docs/echo.md#desktop-browser-controls).
 

@@ -35,7 +35,7 @@ def verify():
         metadata_path = next(n for n in names if n.endswith(".dist-info/METADATA"))
         metadata = Parser().parsestr(archive.read(metadata_path).decode())
         assert metadata["Name"] == "loop-sandbox" and metadata["Version"] == version
-        assert metadata["License-Expression"] == "MIT"
+        assert metadata["License-Expression"] == "Apache-2.0"
         assert metadata["License-File"] == "LICENSE"
         assert metadata["Description-Content-Type"] == "text/markdown"
         assert "# Loop Sandbox" in metadata.get_payload()

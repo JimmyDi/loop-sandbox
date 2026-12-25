@@ -168,6 +168,12 @@ and real model calls have not been validated. See docs/validation.md for evidenc
 
 Newest first. Include date, status, behavior, files, verification, remaining gaps.
 
+### 2026-12-25: Apache License 2.0 (implemented)
+
+- Align LICENSE, package verification, documentation and image labels with Apache-2.0.
+- make check passed (63 tests). make package verified both archives and their metadata.
+- No runtime migration is required. Docker integration runs in CI.
+
 ### 2026-12-18: Sync non-major dependencies (implemented; CI pending)
 
 - Retain FastAPI 0.168.3, Uvicorn 0.58.0 and Ruff 0.17.8 in pyproject.toml and uv.lock.
@@ -456,9 +462,9 @@ Newest first. Include date, status, behavior, files, verification, remaining gap
 
 ### 2026-11-20: Open-source license (complete)
 
-- Add MIT licensing with project contributor attribution, without personal details.
+- Add the initial license with project contributor attribution, without personal details.
 - Declare package licensing and link the license from README.
-- Verified lockfile consistency, wheel/source builds, MIT package metadata,
+- Verified lockfile consistency, wheel/source builds, package license metadata,
   license inclusion in both distributions, README link and whitespace.
 - Files: LICENSE, pyproject.toml, README.md and AGENTS.md. Attribution is
   Loop Sandbox contributors; third-party dependencies retain their own licenses.

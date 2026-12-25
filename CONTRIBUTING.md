@@ -49,7 +49,7 @@ Use Conventional Commits titles and describe behavior, validation and limits in
 the PR template. Before pushing or uploading, review the final outgoing files,
 commit history, filenames, PR text and attachments using the
 [publication checklist](AGENTS.md#sensitive-data-before-publication).
-Contributions use the [MIT License](LICENSE); dependencies retain theirs.
+Contributions use the [Apache License 2.0](LICENSE); dependencies retain theirs.
 
 Use a public handle and GitHub noreply email for both Author and Committer.
 Configure the repository-local identity and enable the versioned hook once per

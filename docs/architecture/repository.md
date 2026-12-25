@@ -14,7 +14,7 @@ loop-sandbox/
   CONTRIBUTING.md                Development and contribution workflow
   SECURITY.md                    Trust boundaries and private reporting
   CHANGELOG.md                   User-visible pending and released changes
-  LICENSE                        MIT license
+  LICENSE                        Apache License 2.0
   renovate.json                  Reviewed dependency update configuration
   pyproject.toml / uv.lock       Packaging, dependencies, and tooling
   Makefile                      Root development commands

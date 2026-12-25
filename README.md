@@ -1,6 +1,6 @@
 # Loop Sandbox
 
-Licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.
+Licensed under the [Apache License 2.0](LICENSE). Third-party dependencies retain their own licenses.
 
 Temporary container workspaces for code execution, file processing, and browser automation, with an optional tool-calling agent. Requires Python 3.12+, uv, Docker Engine, and Compose v2. Core capabilities do not require a model API key.
 

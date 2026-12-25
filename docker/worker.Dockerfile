@@ -14,7 +14,7 @@ COPY src/loop_sandbox/contracts ./src/loop_sandbox/contracts
 COPY src/loop_sandbox/worker ./src/loop_sandbox/worker
 ENV PYTHONPATH=/app/src HOME=/tmp DISPLAY=:99
 LABEL org.opencontainers.image.source="https://github.com/JimmyDi/loop-sandbox" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.title="Loop Sandbox worker"
 COPY --chmod=755 docker/worker-entrypoint.sh /usr/local/bin/loop-worker
 USER worker
